@@ -1,0 +1,7 @@
+# Exclude raw/intermediate email dumps and Python caches from public repo
+enron_sample_5000.csv
+work/
+__pycache__/
+*.py[cod]
+*.tmp
+.ipynb_checkpoints/

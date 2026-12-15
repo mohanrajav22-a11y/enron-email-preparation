@@ -1,0 +1,145 @@
+key,folder_group,owner_status,from_address,from_domain,subject,matched_term,client_flag_type
+heard-m/inbox/master_netting/128.,inbox,not_owner,billy.dixon@bp.com,bp.com,FW: Revisions to NA Master,CLIENT,external_client_or_customer_candidate
+keavey-p/inbox/172.,inbox,not_owner,faretracker_019198@expedia.customer-email.com,expedia.customer-email.com,"15% off flights to Mexico, and more room to relax!",Customer,external_client_or_customer_candidate
+lucci-p/inbox/89.,inbox,not_owner,hockeyisgreat@talkmatch.com,talkmatch.com,Love@Netscape by Match.com - You've Got Mail: Hey...,Service Agreement,false_positive_automated_or_junk
+holst-k/inbox/112.,inbox,not_owner,gift@amazon.com,amazon.com,Save Big at Our Clearance Event,Customer,false_positive_automated_or_junk
+derrick-j/discussion_threads/21.,catch_all_thread,not_owner,stephanie.harris@enron.com,enron.com,CONFIDENTIAL/ATTORNEY-CLIENT PRIVILEGE,CLIENT,internal_or_mixed_client_mention_review
+townsend-j/inbox/136.,inbox,not_owner,infopost@duke-energy.com,duke-energy.com,TE Restriction for Oct 20-21,meter,false_positive_automated_or_junk
+sanders-r/all_documents/1350.,catch_all_thread,not_owner,gfergus@brobeck.com,brobeck.com,FW: Enron/California Electricity,Tariff,external_client_or_customer_candidate
+corman-s/discussion_threads/7.,catch_all_thread,not_owner,dassistance@ingaa.org,ingaa.org,privileged and confidential/attorney work product,client,external_client_or_customer_candidate
+badeer-r/discussion_threads/177.,catch_all_thread,not_owner,shapp@caiso.com,caiso.com,Memorandum to stakeholders on distributed generation,Client,external_client_or_customer_candidate
+stokley-c/chris_stokley/iso/mrkt_info/27.,filing_received,not_owner,crcommunications@caiso.com,caiso.com,CAISO Communication: FERC Fee implementation - Modification to ISO Billing Procedure,tariff,external_client_or_customer_candidate
+mckay-b/inbox/44.,inbox,not_owner,futuresource@lb.bcentral.com,lb.bcentral.com,"FutureSource's new ""FAST BREAK""",customer,false_positive_automated_or_junk
+may-l/inbox/881.,inbox,not_owner,karen.phillips@fxall.com,fxall.com,,Customer,external_client_or_customer_candidate
+ring-r/eesirenewableenergy/242.,filing_received,not_owner,scofer@llgm.com,llgm.com,Re: new system power #s for MA disclosure label,client,external_client_or_customer_candidate
+stokley-c/chris_stokley/projects/ees_/metering_and_forcasting/26.,filing_received,not_owner,michael.frazier@enron.com,enron.com,Retail load in California,customer,internal_or_mixed_client_mention_review
+fossum-d/all_documents/856.,catch_all_thread,not_owner,whitney@thelaw.net,thelaw.net,Lexis Reduced by 90%!,meter,false_positive_automated_or_junk
+south-s/all_documents/83.,catch_all_thread,owner_enron_exact,steven.south@enron.com,enron.com,"Re: FW: Agenda - BC Gas Customer Meeting - November 20, 2000",Customer,internal_or_mixed_client_mention_review
+saibi-e/inbox/777.,inbox,not_owner,gelliott@industrialinfo.com,industrialinfo.com,MAAC (Hope Creek) Resched Outage,Customer,external_client_or_customer_candidate
+lucci-p/inbox/86.,inbox,not_owner,denvergal2001@talkmatch.com,talkmatch.com,Match.com - You've Got Mail: hey there,Service Agreement,false_positive_automated_or_junk
+ring-r/eesirenewableenergy/59.,filing_received,not_owner,roman.piaskoski@gsa.gov,gsa.gov,RE: wind power workshop,customer,external_client_or_customer_candidate
+rapp-b/inbox/352.,inbox,not_owner,info@interactive.wsj.com,interactive.wsj.com,Your User Name and Password,Customer,external_client_or_customer_candidate
+lucci-p/internet/15.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+geaccone-t/datek/3.,filing_received,not_owner,announcements@datek.m0.net,datek.m0.net,Service Notice-Datek Privacy & Security Principles,customer,external_client_or_customer_candidate
+ring-r/inbox/68.,inbox,not_owner,market_relations@nyiso.com,nyiso.com,"NYISO - MIS Outage - October 31, 2001",Customer,external_client_or_customer_candidate
+may-l/inbox/405.,inbox,not_owner,alex@pira.com,pira.com,PIRA's Electricity Daily Demand Forecast 11/21/01,Client,external_client_or_customer_candidate
+heard-m/inbox/44.,inbox,not_owner,eric.weingarten@troutmansanders.com,troutmansanders.com,AES Eastern ISDA documentation,client,external_client_or_customer_candidate
+lucci-p/internet/37.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+shackleton-s/notes_inbox/3340.,inbox,not_owner,exchangeinfo@nymex.com,nymex.com,(01-44) Revised Copper Futures Margin Rate Change,Customer,external_client_or_customer_candidate
+sanchez-m/inbox/34.,inbox,not_owner,fasttake@fastcompany.com,fastcompany.com,"October 17, 2001: Who's Fast 2002",customer,false_positive_automated_or_junk
+tholt-j/all_documents/12.,catch_all_thread,not_owner,custserv@800-flowers.net,800-flowers.net,Delivery Confirmation,Customer,external_client_or_customer_candidate
+kitchen-l/_americas/ees/13.,filing_received,not_owner,david.forster@enron.com,enron.com,FW: ENA and EES Industrial SIC Codes,customer,internal_or_mixed_client_mention_review
+lucci-p/internet/25.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+ring-r/personalfolder/90.,filing_received,not_owner,vinay.adenwala@enron.com,enron.com,Customer Account #'s,Customer,internal_or_mixed_client_mention_review
+smith-m/inbox/80.,inbox,not_owner,plinehotelcs@production.priceline.com,production.priceline.com,URGENT! Re: Your priceline hotel request: 33001587210,Customer,external_client_or_customer_candidate
+keavey-p/notes_inbox/220.,inbox,not_owner,members@realmoney.com,realmoney.com,See Jim Cramer's Personal Portfolio,customer,false_positive_automated_or_junk
+badeer-r/all_documents/201.,catch_all_thread,not_owner,crcommunications@caiso.com,caiso.com,CAISO Notification: Scheduling of Non-Firm Counter Flows,Tariff,external_client_or_customer_candidate
+lokay-m/discussion_threads/316.,catch_all_thread,not_owner,susan.scott@enron.com,enron.com,PRIVILEGED & CONFIDENTIAL ATTORNEY-CLIENT COMMUNICATION Terminability of Val Verde interconnect agreement,CLIENT,internal_or_mixed_client_mention_review
+harris-s/inbox/1.,inbox,not_owner,jean.mcfarland@enron.com,enron.com,TW Customer Interface Group Access/Blackberry Update,Customer,internal_or_mixed_client_mention_review
+hendrickson-s/inbox/21.,inbox,not_owner,scharnberger-armin@t-online.de,t-online.de,well...,customer,external_client_or_customer_candidate
+badeer-r/all_documents/137.,catch_all_thread,not_owner,dfuller@caiso.com,caiso.com,CAISO Notice: August 31 Distributed Generation Meeting,Client,external_client_or_customer_candidate
+scott-s/all_documents/854.,catch_all_thread,not_owner,mvargas@akingump.com,akingump.com,Hello!!!!!!!!,client,external_client_or_customer_candidate
+may-l/inbox/685.,inbox,not_owner,alex@pira.com,pira.com,PIRA's Electricity Daily Demand Forecast 05/29/01,Client,external_client_or_customer_candidate
+lewis-a/inbox/137.,inbox,not_owner,rceh20011029@ombramarketing.com,ombramarketing.com,"Gain Peace of Mind, and Protection for You and Your Family",Customer,false_positive_automated_or_junk
+hodge-j/discussion_threads/46.,catch_all_thread,not_owner,frank.vickers@enron.com,enron.com,Client List,Client,internal_or_mixed_client_mention_review
+harris-s/inbox/44.,inbox,not_owner,gregoryklatt@earthlink.net,earthlink.net,SoCalGas BCAP,Ratepayer,internal_or_mixed_client_mention_review
+gilbertsmith-d/inbox/127.,inbox,not_owner,clientrelations@ercot.com,ercot.com,Data Extracts,Client,external_client_or_customer_candidate
+dasovich-j/all_documents/4358.,catch_all_thread,not_owner,eke@aelaw.com,aelaw.com,Update on CESG Schedule,customer,external_client_or_customer_candidate
+crandell-s/inbox/rto_west/1.,inbox,not_owner,shellyr@pacifier.com,pacifier.com,NRU Comments,customer,external_client_or_customer_candidate
+tholt-j/janie/119.,filing_received,not_owner,k..allen@enron.com,enron.com,FW: Western Wholesale Activities - Gas & Power Conf. Call Privileged & Confidential Communication Attorney-Client Commun,Client,internal_or_mixed_client_mention_review
+tycholiz-b/inbox/112.,inbox,not_owner,ktycholiz@houston.rr.com,houston.rr.com,Fw: *VERIFY REGIST,Customer,internal_or_mixed_client_mention_review
+badeer-r/all_documents/264.,catch_all_thread,not_owner,susan.mara@enron.com,enron.com,*** INTERRUPTIBLE CUSTOMERS CAN PARTICIPATE IN ISO A/S PROGRAM ***,tariff,internal_or_mixed_client_mention_review
+sanders-r/iso__pricecaps/32.,filing_received,not_owner,gfergus@brobeck.com,brobeck.com,Revised Draft Proposal to CPUC,CLIENT,external_client_or_customer_candidate
+may-l/inbox/1125.,inbox,not_owner,distribution@pira.com,pira.com,PIRA's Current News & Analysis,Client,external_client_or_customer_candidate
+mccarty-d/inbox/customers/1.,inbox,not_owner,julie.armstrong@enron.com,enron.com,FW: Customer List,Customer,internal_or_mixed_client_mention_review
+zipper-a/broker_client/127.,filing_received,not_owner,bob.shults@enron.com,enron.com,Broker Client Update,Client,internal_or_mixed_client_mention_review
+stepenovitch-j/discussion_threads/160.,catch_all_thread,not_owner,fortune_magazine@customersvc.com,customersvc.com,Thank you for your new order,customer,external_client_or_customer_candidate
+harris-s/inbox/57.,inbox,not_owner,r-2-724539-3371579-2-224-us2-bcbbe343@xmr3.com,xmr3.com,Deregulation,customer,false_positive_automated_or_junk
+scholtes-d/transmission/15.,filing_received,not_owner,rlstone@bpa.gov,bpa.gov,OASIS Posting - Reserve Service Power Products,tariff,external_client_or_customer_candidate
+parks-j/inbox/5.,inbox,not_owner,distribution@pira.com,pira.com,PIRA's Monthly Gas Forecast Slideshow (06/24/2002),Client,external_client_or_customer_candidate
+stokley-c/chris_stokley/iso/mrkt_info/99.,filing_received,not_owner,crcommunications@caiso.com,caiso.com,CAISO NOTICE: Subpoena in PG&E bankruptcy case: teleconference wi th the judge tomorrow 5/8,Client,external_client_or_customer_candidate
+shackleton-s/notes_inbox/120.,inbox,not_owner,exchangeinfo@nymex.com,nymex.com,(00-414) Margin Rate Change for Natural Gas,Customer,external_client_or_customer_candidate
+hyatt-k/personal/33.,filing_received,not_owner,customerservice@autokrafters.com,autokrafters.com,Invoice Notification,Customer,external_client_or_customer_candidate
+may-l/inbox/459.,inbox,not_owner,distribution@pira.com,pira.com,PIRA's Gas Flash Weekly 11/14/01,Client,external_client_or_customer_candidate
+shapiro-r/discussion_threads/190.,catch_all_thread,not_owner,james.steffes@enron.com,enron.com,EES Position at the customer/utility level.,customer,internal_or_mixed_client_mention_review
+platter-p/inbox/230.,inbox,not_owner,crcommunications@caiso.com,caiso.com,"ISO Market Notice: Changes Effective Tonight, December 12, 2001",Client,external_client_or_customer_candidate
+badeer-r/all_documents/96.,catch_all_thread,not_owner,dfuller@caiso.com,caiso.com,CAISO Notice: Friday August 25 ISO Governing Board Conference Ca ll,Client,external_client_or_customer_candidate
+buy-r/all_documents/221.,catch_all_thread,owner_enron_exact,rick.buy@enron.com,enron.com,"Re: DASH on Straits Loan Restructuring - Private and confidential , Attorney client privilege",client,internal_or_mixed_client_mention_review
+badeer-r/all_documents/203.,catch_all_thread,not_owner,cgrant@caiso.com,caiso.com,CAISO Notice: Stakeholder Meeting on Congestion Reform - LRS proc urement,Client,external_client_or_customer_candidate
+campbell-l/all_documents/1068.,catch_all_thread,not_owner,mailbot@datek.com,datek.com,"""Datek Online execution report""",Customer,external_client_or_customer_candidate
+rapp-b/inbox/407.,inbox,not_owner,nytdirect@nytimes.com,nytimes.com,"Today's Headlines from NYTimes.com Tuesday, November 13, 2001",Client,external_client_or_customer_candidate
+hain-m/notes_inbox/389.,inbox,not_owner,bwoertz@caiso.com,caiso.com,CAISO Notice - Questions for Conference Call on Market Stabilizat ion Implementation,Client,external_client_or_customer_candidate
+scholtes-d/transmission/9.,filing_received,not_owner,rlstone@bpa.gov,bpa.gov,OASIS Posting - Business Practices Website,tariff,external_client_or_customer_candidate
+forney-j/inbox/91.,inbox,not_owner,egghead@mailmediary.com,mailmediary.com,GameCubes for Eggheads and Your $10 Amazon.com Savings,Customer,false_positive_automated_or_junk
+geaccone-t/inbox/301.,inbox,not_owner,custserv@gap.com,gap.com,Your Order Summary from gap.com,Customer,external_client_or_customer_candidate
+campbell-l/notes_inbox/221.,inbox,not_owner,posta_mailer.1-5547014-5523779-kdepz67z@tumble2.datek.com,tumble2.datek.com,Trade Confirmation,Customer,external_client_or_customer_candidate
+saibi-e/inbox/735.,inbox,not_owner,customerservice@industrialinfo.com,industrialinfo.com,Daily Outage Updates (excluding WSCC),Customer,external_client_or_customer_candidate
+taylor-m/stored_messages/6.,filing_received,not_owner,reliantenergy@ebillcare.com,ebillcare.com,Reliant Energy eBill Payment,Customer,external_client_or_customer_candidate
+smith-m/all_documents/134.,catch_all_thread,not_owner,memberservices@travelocity.com,travelocity.com,Travelocity.com TICKETING CONFIRMATION,Customer,external_client_or_customer_candidate
+buy-r/inbox/100.,inbox,not_owner,email@chase.rsc01.com,chase.rsc01.com,Chase Online Upgrade - 1/19,Customer,external_client_or_customer_candidate
+badeer-r/discussion_threads/40.,catch_all_thread,not_owner,bwoertz@caiso.com,caiso.com,CAISO Notice - Predispatch Enhancement Process,Client,external_client_or_customer_candidate
+merriss-s/notes_inbox/437.,inbox,not_owner,enron.announcements@enron.com,enron.com,IT Customer Satisfaction Survey,Customer,internal_or_mixed_client_mention_review
+harris-s/inbox/55.,inbox,not_owner,webmaster@cera.com,cera.com,Western Energy--Winter Demand Peaks Not Expected to Result in Price Spikes or Reliability Problems - CERA Monthly Briefi,client,false_positive_automated_or_junk
+cuilla-m/inbox/32.,inbox,not_owner,etcadmin@expedia.com,expedia.com,Expedia.com Hotel Survey - Your Opinions Wanted!,CLIENT,false_positive_automated_or_junk
+mckay-b/inbox/64.,inbox,not_owner,futuresource@lb.bcentral.com,lb.bcentral.com,"""FAST BREAK"" for Futures Traders",customer,false_positive_automated_or_junk
+lucci-p/internet/17.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+campbell-l/all_documents/1683.,catch_all_thread,not_owner,mailbot@datek.com,datek.com,"""Datek Online execution report""",Customer,external_client_or_customer_candidate
+may-l/inbox/412.,inbox,not_owner,distribution@pira.com,pira.com,PIRA's Monthly Gas Forecasts 11/20/01,Client,external_client_or_customer_candidate
+may-l/notes_inbox/50.,inbox,not_owner,cathy@pira.com,pira.com,PIRA's Current News & Analysis,Client,external_client_or_customer_candidate
+platter-p/inbox/139.,inbox,not_owner,crcommunications@caiso.com,caiso.com,CAISO Notice - Revised Operating Procedure M-401 - Real-Time and Forward Intra-Zonal Congestion Management,Service Agreement,external_client_or_customer_candidate
+holst-k/inbox/83.,inbox,not_owner,travel@offers.priceline.com,offers.priceline.com,Win a Caribbean Cruise from priceline.com!,customer,false_positive_automated_or_junk
+forney-j/inbox/92.,inbox,not_owner,clientrelations@ercot.com,ercot.com,Short Payment Notice,client,external_client_or_customer_candidate
+stclair-c/all_documents/2526.,catch_all_thread,not_owner,listening@roadrunnersports.com,roadrunnersports.com,Receipt from Road Runner Sports,Customer,external_client_or_customer_candidate
+sanchez-m/private_folders/other/15.,filing_received,not_owner,customerservice@ameritrade.com,ameritrade.com,Re: Wire Request,Customer,external_client_or_customer_candidate
+lucci-p/internet/8.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+scholtes-d/transmission/23.,filing_received,not_owner,rlstone@bpa.gov,bpa.gov,OASIS Posting - Curtailment Notification Service,tariff,external_client_or_customer_candidate
+lucci-p/inbox/87.,inbox,not_owner,jmatay@talkmatch.com,talkmatch.com,RE: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+hodge-j/inbox/149.,inbox,not_owner,navigator@nisource.com,nisource.com,AUCTION OF FTS AND ISS CAPACITY,Customer,external_client_or_customer_candidate
+mclaughlin-e/private_folders/personal_stuff/1.,filing_received,not_owner,jupiter@citicorp.com,citicorp.com,Re: Add Authorized User,Customer,external_client_or_customer_candidate
+lucci-p/internet/45.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+pereira-s/inbox/16.,inbox,not_owner,scharnberger-armin@t-online.de,t-online.de,Morning!,meter,external_client_or_customer_candidate
+lucci-p/inbox/85.,inbox,not_owner,headhuntergal@talkmatch.com,talkmatch.com,RE: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+holst-k/inbox/57.,inbox,not_owner,continental_airlines_inc@coair.rsc01.com,coair.rsc01.com,OnePass Member continental.com Specials for Keith Holst,Customer,external_client_or_customer_candidate
+arora-h/inbox/receipts/3.,inbox,not_owner,john_russell@dell.com,dell.com,Dell & Enron Order Confirmation,customer,external_client_or_customer_candidate
+baughman-d/all_documents/1.,catch_all_thread,not_owner,orderdetails@buy.com,buy.com,Thanks for your order!,customer,external_client_or_customer_candidate
+whalley-l/all_documents/636.,catch_all_thread,not_owner,customer.care@dynegy.com,dynegy.com,First Electronic Trade,Customer,external_client_or_customer_candidate
+badeer-r/discussion_threads/258.,catch_all_thread,not_owner,cgrant@caiso.com,caiso.com,CAISO NOTICE: Date Change for September Market Issues Forum,Client,external_client_or_customer_candidate
+causholli-m/inbox/340.,inbox,not_owner,jennifer.bruhn@na.manpower.com,na.manpower.com,Scheduling and Trading -power industry (PR53217NR/MB/SCHE4983JB),customer,external_client_or_customer_candidate
+forney-j/inbox/133.,inbox,not_owner,payments-messages@amazon.com,amazon.com,Your Amazon Marketplace Purchase,customer,external_client_or_customer_candidate
+shively-h/calendar/2.,filing_received,not_owner,d..hogan@enron.com,enron.com,Central Region Customer Priority Ranking,Customer,internal_or_mixed_client_mention_review
+shapiro-r/all_documents/289.,catch_all_thread,not_owner,issuealert@scientech.com,scientech.com,Pacific Gas & Electric Co. Declares Bankruptcy,Customer,external_client_or_customer_candidate
+badeer-r/notes_inbox/82.,inbox,not_owner,crcommunications@caiso.com,caiso.com,CAISO Communication: Retroactive 1999 UFE Market Correction Noti fication - 11/16/99 through 11/30/99 Adjustments - June,meter,external_client_or_customer_candidate
+lucci-p/inbox/77.,inbox,not_owner,smokinghot@talkmatch.com,talkmatch.com,Re Personals!,Service Agreement,false_positive_automated_or_junk
+ward-k/gas_customers___chris_foster/47.,filing_received,not_owner,willwestern@email.msn.com,email.msn.com,Customer info,Customer,external_client_or_customer_candidate
+sanders-r/px/21.,filing_received,not_owner,jrnelson@llgm.com,llgm.com,Fwd: RE: Arbitration,client,external_client_or_customer_candidate
+ring-r/eesirenewableenergy/453.,filing_received,not_owner,h..foster@enron.com,enron.com,FW: Garnet changing to APX,Client,internal_or_mixed_client_mention_review
+stokley-c/chris_stokley/murray/75.,filing_received,not_owner,neil@enron.com,enron.com,Latest settlement information for West Desk Service Customers January PX Index Activity,customer,internal_or_mixed_client_mention_review
+badeer-r/all_documents/289.,catch_all_thread,not_owner,aleonard@caiso.com,caiso.com,CAISO Notification: Commencement of 2000 Operational Study in Jul y 2000,Client,external_client_or_customer_candidate
+scott-s/all_documents/697.,catch_all_thread,not_owner,bncom_bncoupon@email.bn.com,email.bn.com,A Holiday Head Start from Barnes & Noble.com!,Customer,false_positive_automated_or_junk
+haedicke-m/all_documents/5091.,catch_all_thread,not_owner,888annotated@potomac.com,potomac.com,An invitation to use 888 Annotated,Tariff,false_positive_automated_or_junk
+dasovich-j/notes_inbox/1677.,inbox,not_owner,douglass@arterhadden.com,arterhadden.com,Edison,tariff,external_client_or_customer_candidate
+may-l/all_documents/104.,catch_all_thread,not_owner,alex@pira.com,pira.com,PIRA's Electricity Daily Demand Forecast 05/03/01,Client,external_client_or_customer_candidate
+stokley-c/chris_stokley/iso/mrkt_info/124.,filing_received,not_owner,crcommunications@caiso.com,caiso.com,CAISO Notification - CT 1487 - Energy Exchange Program Neutrality Adjustment,Client,external_client_or_customer_candidate
+kitchen-l/_americas/esvl/230.,filing_received,not_owner,invoice@register.com,register.com,Invoice for ubsenergy.com,Customer,external_client_or_customer_candidate
+ring-r/personalfolder/89.,filing_received,not_owner,victor.gonzalez@enron.com,enron.com,Re: Customer Account #'s,Customer,internal_or_mixed_client_mention_review
+cuilla-m/discussion_threads/143.,catch_all_thread,not_owner,webmaster@cera.com,cera.com,Conference Call and Web Presentation: Volatility in Northeast Energy Markets... - CERA Conference Call,client,false_positive_automated_or_junk
+lucci-p/internet/33.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+may-l/all_documents/138.,catch_all_thread,not_owner,alex@pira.com,pira.com,PIRA's Electricity Daily Demand Forecast 05/11/01,Client,external_client_or_customer_candidate
+shackleton-s/all_documents/4647.,catch_all_thread,not_owner,susan.hopkinson@lovells.com,lovells.com,Re: Enron Corp. guaranty in favor of SITA,client,external_client_or_customer_candidate
+lucci-p/internet/2.,filing_received,not_owner,customercare@match.com,match.com,CC: Match.com - You've Got Mail: Hello,Service Agreement,false_positive_automated_or_junk
+king-j/inbox/27.,inbox,not_owner,distribution@pira.com,pira.com,PIRA's Current News & Analysis,Client,external_client_or_customer_candidate
+may-l/all_documents/103.,catch_all_thread,not_owner,cathy@pira.com,pira.com,PIRA's Gas Flash Weekly 05/02/01,Client,external_client_or_customer_candidate
+richey-c/personal/7.,filing_received,not_owner,automatednotification@tdwaterhouse.ca,tdwaterhouse.ca,"Your TD Waterhouse Application for Margin, Short Selling and Options",client,external_client_or_customer_candidate
+lucci-p/inbox/168.,inbox,not_owner,felinewoman@msn.com,msn.com,Re: Hi!,customer,internal_or_mixed_client_mention_review
+gilbertsmith-d/calendar/3.,filing_received,not_owner,david.forster@enron.com,enron.com,NetcoOnline and the Top 50 Customers,customer,internal_or_mixed_client_mention_review
+corman-s/inbox/43.,inbox,not_owner,bradley.holmes@enron.com,enron.com,Critical Business Applications for Customer Communications and Transactions,Customer,internal_or_mixed_client_mention_review
+scholtes-d/to_do/13.,filing_received,not_owner,rlstone@bpa.gov,bpa.gov,OASIS Posting - Status on West of Hatwai,tariff,external_client_or_customer_candidate
+hain-m/notes_inbox/359.,inbox,not_owner,ericf@prestongates.com,prestongates.com,RE: I'm Leaving Enron,client,external_client_or_customer_candidate
+hain-m/discussion_threads/871.,catch_all_thread,not_owner,cgrant@caiso.com,caiso.com,CAISO NOTICE: CalPX Complaint and TRO against California ISO,Client,external_client_or_customer_candidate
+hyvl-d/all_documents/1095.,catch_all_thread,not_owner,grant_kolling@city.palo-alto.ca.us,city.palo-alto.ca.us,RE: Enfolio Master Firm Purchase/Sale Agreement,client,external_client_or_customer_candidate
+badeer-r/california/15.,filing_received,not_owner,cgrant@caiso.com,caiso.com,CAISO NOTICE: AGENDA for CMR Stakeholder Meeting August 16-18,Client,external_client_or_customer_candidate
+badeer-r/notes_inbox/2.,inbox,not_owner,bwoertz@caiso.com,caiso.com,CAISO Notice - Comprehensive Market Redesign - Template for Comme nts on Congestion Management Reform,Client,external_client_or_customer_candidate
+brawner-s/misc/6.,filing_received,not_owner,stouchstone@natsource.com,natsource.com,RE: FW: My concern,customer,external_client_or_customer_candidate
+hain-m/all_documents/856.,catch_all_thread,not_owner,kbeniga@schwabe.com,schwabe.com,WP-02 Data Request,Customer,external_client_or_customer_candidate
+heard-m/inbox/master_netting/112.,inbox,not_owner,billy.dixon@bp.com,bp.com,RE: BP Master Netting Agreement,CLIENT,external_client_or_customer_candidate
+stepenovitch-j/discussion_threads/186.,catch_all_thread,not_owner,myrecords@etrade.com,etrade.com,Your trade confirmation is now available online!,customer,external_client_or_customer_candidate

@@ -1,0 +1,9 @@
+stage_step,count,notes
+01_raw_sample_rows,5000,enron_sample_5000.csv
+02_excluded_prohibited_folders,0,"sent, sent_items, _sent_mail, drafts, deleted, trash, outbox"
+03_excluded_owner_sender,-968,From matches mailbox owner (received-only interpretation)
+04_excluded_empty_body,0,No body text after HTML/header parsing
+05_excluded_non_english,0,Non-English filter
+06_excluded_duplicate_body,-220,Exact whitespace-normalized body duplicates
+07_excluded_potential_client,-91,External emails matching client/customer cues (flagged for review)
+08_net_eligible_emails,3721,Remaining eligible pool for classification

@@ -1,0 +1,7 @@
+metric,count
+duplicate_normalized_bodies,234
+folded_multiline_headers,3118
+html_bodies_detected,40
+mime_encoded_headers,9
+missing_subject_header,178
+missing_to_header,350

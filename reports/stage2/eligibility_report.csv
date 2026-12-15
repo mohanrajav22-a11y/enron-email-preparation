@@ -1,0 +1,8 @@
+step,count,notes
+01_source_sample_rows,5000,Unmodified enron_sample_5000.csv
+02_excluded_prohibited_folders,0,"sent, sent_items, _sent_mail, drafts, deleted, trash, outbox"
+03_excluded_owner_authored,-968,Confirmed mailbox-owner From addresses
+04_excluded_empty_body,0,Empty body after parsing/cleaning
+05_excluded_non_english,0,Non-English emails
+06_excluded_confirmed_exact_duplicates,-166,Identical From + Subject + Date + Body (non-exact body matches retained)
+07_remaining_eligible_emails,3866,Includes 91 Option-A client-check records retained for manual review

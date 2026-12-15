@@ -1,0 +1,7 @@
+category,target_minimum,eligible_sample_candidates,meets_target_in_sample,shortfall_in_sample,complete_corpus_status
+calendar_message,30,133,True,0,not_checked_locally (375MB full Enron CSV not in workspace)
+workflow_notification,30,195,True,0,not_checked_locally (375MB full Enron CSV not in workspace)
+vendor_or_partner_conversation,30,578,True,0,not_checked_locally (375MB full Enron CSV not in workspace)
+personal_conversation,30,111,True,0,not_checked_locally (375MB full Enron CSV not in workspace)
+auto_reply,30,29,False,1,not_checked_locally (375MB full Enron CSV not in workspace)
+bounce,30,10,False,20,not_checked_locally (375MB full Enron CSV not in workspace)

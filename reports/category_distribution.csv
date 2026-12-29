@@ -1,17 +1,17 @@
 category,group,count,percentage,target_requirement,target_status
 client_or_customer_conversation,KEEP (DISALLOWED_CONFLICT_B),0,0.00%,excluded,excluded_conflict_B
-colleague_conversation,KEEP,112,15.51%,<=200,max_200_PASS
-vendor_or_partner_conversation,KEEP,62,8.59%,30,PASS
-personal_conversation,KEEP,70,9.70%,30,PASS
-mailing_list_discussion,KEEP,2,0.28%,-,no_fixed_min
-chain_forward_by_person,KEEP,25,3.46%,-,no_fixed_min
-institution_notice,KEEP,130,18.01%,-,no_fixed_min
-workflow_notification,KEEP,90,12.47%,30,PASS
-calendar_message,KEEP,79,10.94%,30,PASS
+colleague_conversation,KEEP,110,15.24%,<=200,max_200_PASS
+vendor_or_partner_conversation,KEEP,64,8.86%,30,PASS
+personal_conversation,KEEP,69,9.56%,30,PASS
+mailing_list_discussion,KEEP,3,0.42%,-,no_fixed_min
+chain_forward_by_person,KEEP,26,3.60%,-,no_fixed_min
+institution_notice,KEEP,128,17.73%,-,no_fixed_min
+workflow_notification,KEEP,91,12.60%,30,PASS
+calendar_message,KEEP,80,11.08%,30,PASS
 auto_reply,KEEP,4,0.55%,30,sample_shortage (4/30)
 bounce,BOUNCE,3,0.42%,30,sample_shortage (3/30)
 promotion,DROP,58,8.03%,-,no_fixed_min
-newsletter,DROP,82,11.36%,-,no_fixed_min
+newsletter,DROP,81,11.22%,-,no_fixed_min
 phishing_scam,DROP,0,0.00%,-,no_fixed_min
 social_notification,DROP,2,0.28%,-,no_fixed_min
 survey_request,DROP,0,0.00%,-,no_fixed_min

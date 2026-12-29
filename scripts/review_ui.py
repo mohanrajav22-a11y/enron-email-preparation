@@ -227,6 +227,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <label>Queue:
     <select id="filterMode">
       <option value="unverified">Unverified / Recheck Queue</option>
+      <option value="anomalies" selected>Flagged Anomalies (Spot Check)</option>
       <option value="p1">P1 High-Risk / Uncertain / Client</option>
       <option value="client">Conflict B Client Checks</option>
       <option value="all">All 727 Records</option>
@@ -353,6 +354,7 @@ function applyFilters(resetBatch=true) {
 
   let list = ALL_ROWS.filter(r => {
     if (fm === 'unverified' && r.is_verified) return false;
+    if (fm === 'anomalies' && !r.is_anomaly) return false;
     if (fm === 'verified' && !r.is_verified) return false;
     if (fm === 'p1' && (r.is_verified || r.priority_tier !== 'P1_HIGH_RISK')) return false;
     if (fm === 'client' && r.verification_status !== 'needs_client_exclusion_check') return false;
@@ -517,6 +519,9 @@ function renderWorkspace() {
   const isUncertain = r.priority_tier === 'P1_HIGH_RISK' || r.verification_status === 'needs_human_review_uncertain' || r.unsure_note;
 
   let banners = '';
+  if (r.is_anomaly) {
+    banners += `<div class="banner uncertain"><b>ANOMALY CHECK [${esc(r.anomaly_type)}]:</b> ${esc(r.anomaly_hint)}</div>`;
+  }
   if (isClientCheck) {
     banners += `<div class="banner client"><b>CONFLICT B CLIENT CHECK:</b> Verify whether this external email is a true customer/client (select <code>EXCLUDE_CLIENT</code>) or an eligible vendor/partner/regulator/counsel.</div>`;
   } else if (isUncertain) {
@@ -720,11 +725,15 @@ fetchState();
 """
 
 
-def enrich_row(row: dict[str, str]) -> dict[str, object]:
+def enrich_row(row: dict[str, str], anomaly_map: dict[str, dict[str, str]] | None = None) -> dict[str, object]:
     meta = review_core.compute_triage_metadata(row)
     enriched: dict[str, object] = dict(row)
     enriched.update(meta)
     enriched["is_verified"] = review_core.is_row_human_verified(row)
+    anom = (anomaly_map or {}).get(row["key"])
+    enriched["is_anomaly"] = bool(anom)
+    enriched["anomaly_type"] = anom["anomaly_type"] if anom else ""
+    enriched["anomaly_hint"] = anom["check_hint"] if anom else ""
     return enriched
 
 
@@ -756,10 +765,11 @@ class ReviewHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/state":
             _, rows = review_core.load_review_rows()
             review_core.ensure_preexisting_audit_entries(rows, "review_ui_web")
+            anomaly_map = review_core.load_anomaly_map()
             self._send_json(
                 HTTPStatus.OK,
                 {
-                    "rows": [enrich_row(r) for r in rows],
+                    "rows": [enrich_row(r, anomaly_map) for r in rows],
                     "stats": review_core.compute_stats(rows),
                 },
             )
@@ -788,10 +798,11 @@ class ReviewHandler(BaseHTTPRequestHandler):
                     reviewer_tool="review_ui_web",
                     review_duration_sec=dur_val,
                 )
+                anomaly_map = review_core.load_anomaly_map()
                 self._send_json(
                     HTTPStatus.OK,
                     {
-                        "row": enrich_row(res["row"]),  # type: ignore[arg-type]
+                        "row": enrich_row(res["row"], anomaly_map),  # type: ignore[arg-type]
                         "stats": res["stats"],
                     },
                 )

@@ -11,6 +11,6 @@ check_id,check_name,status,observed_value,details
 10,no_sent_folder_or_owner_emails,PASS,"sent_folders=0, owner_authored=0",Zero emails from sent/sent_items/_sent_mail/drafts/deleted/trash/outbox and zero mailbox-owner-authored emails.
 11,no_fabricated_records,PASS,0,100% of exported keys trace directly back to enron_sample_5000.csv.
 12,no_unauthorized_client_emails,PASS,"client_label=0, unresolved_checks=0",0 client_or_customer_conversation labels; all 21 Conflict B client checks resolved during manual review (note: ward-k/gas_customers___chris_foster/47. documented in DATASHEET.md).
-13,category_distribution_targets,WARN_DOCUMENTED_SHORTAGE,met=4/6,"calendar_message=79, workflow_notification=90, vendor_or_partner_conversation=62, personal_conversation=70. Sample shortages documented in DATASHEET.md: auto_reply=4/30, bounce=3/30."
-14,max_200_colleague_conversation,PASS,112,112 <= 200 cap.
+13,category_distribution_targets,WARN_DOCUMENTED_SHORTAGE,met=4/6,"calendar_message=80, workflow_notification=91, vendor_or_partner_conversation=64, personal_conversation=69. Sample shortages documented in DATASHEET.md: auto_reply=4/30, bounce=3/30."
+14,max_200_colleague_conversation,PASS,110,110 <= 200 cap.
 15,all_labels_human_verified,PASS,722/722,100% of 722 exported rows verified individually in review/email_classification_review.csv (0 unreviewed rows withheld).

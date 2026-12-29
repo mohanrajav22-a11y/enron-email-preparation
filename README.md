@@ -42,7 +42,7 @@ Enron-Email-Classification/
 ## Dataset Summary
 - **Final Submitted Rows**: `722` emails across `149` Enron mailboxes (`0` synthetic/fabricated emails, `0` sent-folder or owner-authored emails, `0` exact duplicates, `0` empty bodies, `5` client emails excluded via `EXCLUDE_CLIENT`, `0` unreviewed records).
 - **Schema (`emails.csv`)**: `key,source,subject,body,from_address,to_addresses,category,unsure_note`
-- **Suggestion Model & Human Verification**: Pass 2 suggestions were generated locally with **Ollama `qwen3.5:4b`** (`scripts/stage3_assist.py`), then every single record (`727 / 727`) was individually reviewed and verified by **Mohanraja V.** (`471` approved unchanged, `251` corrected, `5` `EXCLUDE_CLIENT`; `0` decisions `< 3s`, median `17.55s`/email, `5.13` active capped hours logged in `review/review_audit_trail.csv`).
+- **Suggestion Model & Human Verification**: Pass 2 suggestions were generated locally with **Ollama `qwen3.5:4b`** (`scripts/stage3_assist.py`), then every single record (`727 / 727`) was individually reviewed and verified by **Mohanraja V.** (`472` approved unchanged, `250` corrected, `5` `EXCLUDE_CLIENT`; `0` decisions `< 3s`, median `17.63s`/email, `5.21` active capped hours logged in `review/review_audit_trail.csv`).
 
 ## Reproducing the Pipeline Locally
 

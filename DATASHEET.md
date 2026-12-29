@@ -21,18 +21,18 @@
 | Category | Group | Count | Percentage | Target / Constraint Status |
 | :--- | :--- | ---: | ---: | :--- |
 | `client_or_customer_conversation` | KEEP (Disallowed per Conflict B) | 0 | 0.00% | Excluded per mentor/project rule (`5` removed as `EXCLUDE_CLIENT`) |
-| `colleague_conversation` | KEEP | 112 | 15.51% | PASS (`<= 200` cap) |
-| `vendor_or_partner_conversation` | KEEP | 62 | 8.59% | PASS (`>= 30` target) |
-| `personal_conversation` | KEEP | 70 | 9.70% | PASS (`>= 30` target) |
-| `mailing_list_discussion` | KEEP | 2 | 0.28% | — |
-| `chain_forward_by_person` | KEEP | 25 | 3.46% | — |
-| `institution_notice` | KEEP | 130 | 18.01% | — |
-| `workflow_notification` | KEEP | 90 | 12.47% | PASS (`>= 30` target) |
-| `calendar_message` | KEEP | 79 | 10.94% | PASS (`>= 30` target) |
+| `colleague_conversation` | KEEP | 110 | 15.24% | PASS (`<= 200` cap) |
+| `vendor_or_partner_conversation` | KEEP | 64 | 8.86% | PASS (`>= 30` target) |
+| `personal_conversation` | KEEP | 69 | 9.56% | PASS (`>= 30` target) |
+| `mailing_list_discussion` | KEEP | 3 | 0.42% | — |
+| `chain_forward_by_person` | KEEP | 26 | 3.60% | — |
+| `institution_notice` | KEEP | 128 | 17.73% | — |
+| `workflow_notification` | KEEP | 91 | 12.60% | PASS (`>= 30` target) |
+| `calendar_message` | KEEP | 80 | 11.08% | PASS (`>= 30` target) |
 | `auto_reply` | KEEP | 4 | 0.55% | Sample shortage (`4 / 30` target) |
 | `bounce` | BOUNCE | 3 | 0.42% | Sample shortage (`3 / 30` target) |
 | `promotion` | DROP | 58 | 8.03% | — |
-| `newsletter` | DROP | 82 | 11.36% | — |
+| `newsletter` | DROP | 81 | 11.22% | — |
 | `phishing_scam` | DROP | 0 | 0.00% | — |
 | `social_notification` | DROP | 2 | 0.28% | — |
 | `survey_request` | DROP | 0 | 0.00% | — |
@@ -94,13 +94,13 @@ Executed via [`scripts/stage2_prepare.py`](scripts/stage2_prepare.py) without mo
 
 - **Human Annotator**: **Mohanraja V.** (verified every record individually in Pass 2 using [`scripts/review_ui.py`](scripts/review_ui.py) with a 3-second reading dwell lock, disabled `Enter` blind-submit, two-step category confirmation, and per-email duration logging in [`review/review_audit_trail.csv`](review/review_audit_trail.csv)).
 - **Time Spent (Pass 2 Audited Durations)**:
-  - **739** logged Pass 2 review events across `2026-12-21` (`42`), `2026-12-23` (`6`), `2026-12-27` (`681`), and `2026-12-29` (`10`).
+  - **747** logged Pass 2 review events across `2026-12-21` (`42`), `2026-12-23` (`6`), `2026-12-27` (`681`), and `2026-12-29` (`18`).
   - **Minimum duration**: `3.29s` (`0` events `<= 2s`, `0` events `< 3s`).
-  - **Median**: `17.55s` per email | **Mean**: `34.56s` per email.
-  - **Active review time**: **5.13 hours** (capping `8` idle pauses `> 180s` at `180s`; **7.10 hours** raw elapsed sum).
+  - **Median**: `17.63s` per email | **Mean**: `34.57s` per email.
+  - **Active review time**: **5.21 hours** (capping `8` idle pauses `> 180s` at `180s`; **7.17 hours** raw elapsed sum).
 - **LLM Suggestions Used?**: Yes — Pass 1 (`reports/stage3/pass1_archive/`) used deterministic Python context rules; Pass 2 **replaced those suggestions** by running local **Ollama `qwen3.5:4b`** (`digest d8b0f5e9760c`, `http://127.0.0.1:11434/api/chat`, `think=False`, `format="json"`, `temperature=0.0`, `num_ctx=8192`) in [`scripts/stage3_assist.py`](scripts/stage3_assist.py) across all `727` rows (`1163.9s` + `148` cached initial rows), resetting `human_verified_category` to `0 / 727` before Pass 2 manual verification.
 - **Prompt Used**: 16-category Enron taxonomy system prompt instructing `qwen3.5:4b` to inspect `From`, `To` (truncated at `400` chars + recipient count), `Subject`, `Body[:2000]`, and folder hint, distinguishing automated alerts (`concureworkplace.com`, `arsystem`, `datek`), commercial offers (`southwest.com`), and market digests (`PowerMarketers`, `Enerfax`, `NYTimes`) from personal/vendor conversations, and flagging potential clients (`client_check=true`).
-- **Suggested Labels Changed During Pass 2 Manual Review**: **251** changed (`471` approved unchanged, `5` excluded as `EXCLUDE_CLIENT`; `722` included).
+- **Suggested Labels Changed During Pass 2 Manual Review**: **250** changed (`472` approved unchanged, `5` excluded as `EXCLUDE_CLIENT`; `722` included).
 - **Common Reasons for Uncertainty (`63` rows with `unsure_note`)**:
   - Conflict B client/customer checks on external energy/counterparty/legal emails (`caiso.com`, `ercot.com`, `bpa.gov`, `brobeck.com`, `txu.com`, `spragueenergy.com`).
   - Distinguishing automated `workflow_notification` alerts from company-wide `institution_notice` announcements.
@@ -139,5 +139,5 @@ Executed via [`scripts/stage2_prepare.py`](scripts/stage2_prepare.py) without mo
 - **Conflicting Instructions & Taxonomy Boundaries**:
   - **Conflict A (Received-Only)**: Excluded `968` mailbox-owner-authored emails found in non-sent folders.
   - **Conflict B (Client Exclusion)**: Excluded `5` confirmed client/customer emails (`EXCLUDE_CLIENT`) and assigned `0` `client_or_customer_conversation` labels.
-  - **Corporate Bulk Mail Boundary**: Following mentor feedback on `lucci-p/inbox/183.` (`colleague_conversation`), note that other official HR/benefits/executive broadcasts (`31` from `enron.announcements@` / `chairman.ken@`) were retained under `institution_notice` where they convey formal corporate policy/benefits notices.
+  - **Corporate Bulk Mail & Domain-Boundary Audit**: Following mentor feedback on `lucci-p/inbox/183.` (`colleague_conversation`), note that other official HR/benefits/executive broadcasts (`enron.announcements@` / `chairman.ken@`) were retained under `institution_notice` where they convey formal corporate policy/benefits notices. Additionally, an automated domain-vs-category spot-check (`reports/stage4_anomaly_check.csv`, reduced from `76` to `68` flagged rows after targeted review) remains logged transparently for edge cases such as external regulatory notices (`ercot-iso.com`, `nymex.com`) or internal emails discussing external counterparties.
 - **Historical Corpus Limitations**: Enron spans 1999–2002 (explaining `0` modern `phishing_scam` items in the verified set), attachments were omitted in the source release, and `ANSI_X3.4-1968` encoding occasionally replaced non-ASCII accented characters with `?`.

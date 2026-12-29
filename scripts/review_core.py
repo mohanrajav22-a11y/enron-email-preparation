@@ -28,6 +28,7 @@ AUDIT_TRAIL_CSV = BASE_DIR / "review" / "review_audit_trail.csv"
 VERIFIED_EXPORT_CSV = BASE_DIR / "review" / "email_classification_review_verified.csv"
 CLIENT_EXCLUDED_EXPORT_CSV = BASE_DIR / "reports" / "stage3" / "verified_client_exclusions.csv"
 PASS1_ARCHIVE_DIR = BASE_DIR / "reports" / "stage3" / "pass1_archive"
+ANOMALY_CHECK_CSV = BASE_DIR / "reports" / "stage4_anomaly_check.csv"
 
 EXPECTED_COLUMNS = [
     "key",
@@ -461,3 +462,10 @@ def export_verified_review(require_complete: bool = False) -> dict[str, object]:
         "unreviewed_skipped_count": len(unreviewed),
         "is_complete": len(unreviewed) == 0,
     }
+
+
+def load_anomaly_map() -> dict[str, dict[str, str]]:
+    if not ANOMALY_CHECK_CSV.exists():
+        return {}
+    with open(ANOMALY_CHECK_CSV, "r", encoding="utf-8", newline="") as f:
+        return {r["key"]: r for r in csv.DictReader(f)}

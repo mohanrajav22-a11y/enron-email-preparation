@@ -3,8 +3,8 @@ Shared Review Core for Enron Email Manual Verification
 
 Provides:
 - Non-destructive loading and atomic saving of review/email_classification_review.csv
-- Preservation of all existing human_verified_category decisions
-- Append-only audit trail at review/review_audit_trail.csv
+- Preservation of all existing human_verified_category decisions unless explicitly reset
+- Append-only audit trail at review/review_audit_trail.csv with review_duration_sec
 - Confidence-based triage prioritization (for review ordering ONLY; never proof of correctness)
 - Similarity grouping metadata (category, sender domain, subject stem)
 - Safe verified-only export guarding against unreviewed records
@@ -16,6 +16,7 @@ import csv
 import datetime as dt
 import os
 import re
+import shutil
 from collections import Counter
 from pathlib import Path
 
@@ -26,6 +27,7 @@ REVIEW_CSV = BASE_DIR / "review" / "email_classification_review.csv"
 AUDIT_TRAIL_CSV = BASE_DIR / "review" / "review_audit_trail.csv"
 VERIFIED_EXPORT_CSV = BASE_DIR / "review" / "email_classification_review_verified.csv"
 CLIENT_EXCLUDED_EXPORT_CSV = BASE_DIR / "reports" / "stage3" / "verified_client_exclusions.csv"
+PASS1_ARCHIVE_DIR = BASE_DIR / "reports" / "stage3" / "pass1_archive"
 
 EXPECTED_COLUMNS = [
     "key",
@@ -91,6 +93,7 @@ AUDIT_FIELDS = [
     "unsure_note",
     "action",
     "reviewer_tool",
+    "review_duration_sec",
 ]
 
 
@@ -119,6 +122,25 @@ def atomic_save_review_rows(fieldnames: list[str], rows: list[dict[str, str]]) -
     os.replace(tmp_path, REVIEW_CSV)
 
 
+def _upgrade_audit_schema_if_needed() -> None:
+    if not AUDIT_TRAIL_CSV.exists() or AUDIT_TRAIL_CSV.stat().st_size == 0:
+        return
+    with open(AUDIT_TRAIL_CSV, "r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        existing_fields = list(reader.fieldnames or [])
+        if existing_fields == AUDIT_FIELDS:
+            return
+        rows = list(reader)
+
+    tmp_path = AUDIT_TRAIL_CSV.with_suffix(".csv.tmp")
+    with open(tmp_path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=AUDIT_FIELDS)
+        writer.writeheader()
+        for r in rows:
+            writer.writerow({k: r.get(k, "") for k in AUDIT_FIELDS})
+    os.replace(tmp_path, AUDIT_TRAIL_CSV)
+
+
 def append_audit_event(
     key: str,
     suggested_category: str,
@@ -129,9 +151,12 @@ def append_audit_event(
     unsure_note: str,
     action: str,
     reviewer_tool: str,
+    review_duration_sec: float | None = None,
 ) -> None:
     AUDIT_TRAIL_CSV.parent.mkdir(parents=True, exist_ok=True)
+    _upgrade_audit_schema_if_needed()
     write_header = not AUDIT_TRAIL_CSV.exists() or AUDIT_TRAIL_CSV.stat().st_size == 0
+    dur_str = f"{review_duration_sec:.2f}" if review_duration_sec is not None else ""
     with open(AUDIT_TRAIL_CSV, "a", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=AUDIT_FIELDS)
         if write_header:
@@ -148,15 +173,12 @@ def append_audit_event(
                 "unsure_note": unsure_note,
                 "action": action,
                 "reviewer_tool": reviewer_tool,
+                "review_duration_sec": dur_str,
             }
         )
 
 
 def ensure_preexisting_audit_entries(rows: list[dict[str, str]], reviewer_tool: str) -> int:
-    """
-    If any row already had human_verified_category filled before the audit log existed
-    (e.g., manual CSV edit or earlier CLI run), record it non-destructively in the audit trail.
-    """
     logged_keys: set[str] = set()
     if AUDIT_TRAIL_CSV.exists():
         with open(AUDIT_TRAIL_CSV, "r", encoding="utf-8", newline="") as f:
@@ -183,6 +205,22 @@ def ensure_preexisting_audit_entries(rows: list[dict[str, str]], reviewer_tool: 
     return added
 
 
+def archive_pass1_before_recheck() -> Path:
+    PASS1_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    for src in [
+        REVIEW_CSV,
+        AUDIT_TRAIL_CSV,
+        BASE_DIR / "emails.csv",
+        BASE_DIR / "reports" / "validation_report.csv",
+        BASE_DIR / "reports" / "category_distribution.csv",
+    ]:
+        if src.exists():
+            dst = PASS1_ARCHIVE_DIR / src.name
+            if not dst.exists():
+                shutil.copy2(src, dst)
+    return PASS1_ARCHIVE_DIR
+
+
 def extract_sender_domain(from_address: str) -> str:
     first = from_address.split(";")[0].strip().lower()
     if "@" in first:
@@ -197,10 +235,6 @@ def extract_subject_stem(subject: str) -> str:
 
 
 def compute_triage_metadata(row: dict[str, str]) -> dict[str, object]:
-    """
-    Compute confidence-based triage priority for sorting/highlighting ONLY.
-    Never used as proof of correctness or to skip human verification.
-    """
     cat = row["suggested_category"].strip()
     status = row["verification_status"].strip()
     unsure = row["unsure_note"].strip()
@@ -217,6 +251,9 @@ def compute_triage_metadata(row: dict[str, str]) -> dict[str, object]:
     if status == "needs_human_review_uncertain" or unsure:
         score -= 0.25
         flags.append("Flagged uncertain")
+    if status == "recheck_required":
+        score -= 0.12
+        flags.append("Pass 2 re-verification required")
     if cat in RARE_OR_HIGH_RISK_CATS:
         score -= 0.15
         flags.append(f"Rare/high-risk category ({cat})")
@@ -256,11 +293,8 @@ def apply_decision(
     decision: str,
     unsure_note: str | None,
     reviewer_tool: str,
+    review_duration_sec: float | None = None,
 ) -> dict[str, object]:
-    """
-    Apply an explicit human verification decision to one record, preserving all other rows,
-    saving atomically, and appending to the audit trail.
-    """
     decision_clean = decision.strip()
     valid_choices = set(APPROVED_CATEGORIES) | {EXCLUDE_MARKER, "__RESET__"}
     if decision_clean not in valid_choices:
@@ -278,9 +312,10 @@ def apply_decision(
 
     if decision_clean == "__RESET__":
         target["human_verified_category"] = ""
-        if "CONFLICT B" in (unsure_note if unsure_note is not None else target["unsure_note"]):
+        note_val = unsure_note if unsure_note is not None else target["unsure_note"]
+        if "CONFLICT B" in note_val:
             target["verification_status"] = "needs_client_exclusion_check"
-        elif (unsure_note if unsure_note is not None else target["unsure_note"]).strip():
+        elif note_val.strip():
             target["verification_status"] = "needs_human_review_uncertain"
         else:
             target["verification_status"] = "pending_human_review"
@@ -312,6 +347,7 @@ def apply_decision(
         unsure_note=target["unsure_note"],
         action=action,
         reviewer_tool=reviewer_tool,
+        review_duration_sec=review_duration_sec,
     )
     return {
         "row": target,
@@ -327,6 +363,27 @@ def is_row_human_verified(row: dict[str, str]) -> bool:
     if hv == EXCLUDE_MARKER:
         return vs == "excluded_confirmed_client"
     return hv in APPROVED_CATEGORIES and vs in {"human_verified_approved", "human_verified_changed"}
+
+
+def compute_duration_stats() -> dict[str, object]:
+    if not AUDIT_TRAIL_CSV.exists():
+        return {"timed_decisions": 0, "total_active_sec": 0.0, "avg_sec": 0.0}
+    durations: list[float] = []
+    with open(AUDIT_TRAIL_CSV, "r", encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            val = (r.get("review_duration_sec") or "").strip()
+            if val and r.get("action") in {"approve_suggested", "change_category", "exclude_client"}:
+                try:
+                    durations.append(float(val))
+                except ValueError:
+                    pass
+    total_sec = round(sum(durations), 1)
+    avg_sec = round(total_sec / len(durations), 1) if durations else 0.0
+    return {
+        "timed_decisions": len(durations),
+        "total_active_sec": total_sec,
+        "avg_sec": avg_sec,
+    }
 
 
 def compute_stats(rows: list[dict[str, str]]) -> dict[str, object]:
@@ -349,6 +406,7 @@ def compute_stats(rows: list[dict[str, str]]) -> dict[str, object]:
     verified_by_cat = Counter(r["human_verified_category"] for r in included_verified)
     suggested_by_cat = Counter(r["suggested_category"] for r in rows)
     changed_count = sum(1 for r in included_verified if r["human_verified_category"] != r["suggested_category"])
+    dur_stats = compute_duration_stats()
 
     return {
         "total": total,
@@ -363,15 +421,11 @@ def compute_stats(rows: list[dict[str, str]]) -> dict[str, object]:
         "tier_remaining": dict(tier_remaining),
         "verified_by_category": dict(verified_by_cat),
         "suggested_by_category": dict(suggested_by_cat),
+        "duration_stats": dur_stats,
     }
 
 
 def export_verified_review(require_complete: bool = False) -> dict[str, object]:
-    """
-    Export strictly human-verified records to review/email_classification_review_verified.csv
-    (excluding EXCLUDE_CLIENT rows, which are written separately to reports/stage3/verified_client_exclusions.csv).
-    Unreviewed records are NEVER exported as human-verified.
-    """
     fieldnames, rows = load_review_rows()
     unreviewed = [r for r in rows if not is_row_human_verified(r)]
 

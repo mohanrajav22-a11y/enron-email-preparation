@@ -1,0 +1,16 @@
+check_id,check_name,status,observed_value,details
+1,minimum_500_emails,PASS,530,530 human-verified records (>= 500 required); 197 unreviewed rows excluded.
+2,exact_8_required_columns,PASS,"['key', 'source', 'subject', 'body', 'from_address', 'to_addresses', 'category', 'unsure_note']","Exact schema: key,source,subject,body,from_address,to_addresses,category,unsure_note"
+3,no_missing_categories,PASS,0,Every exported record has a non-empty category.
+4,approved_17_category_taxonomy,PASS,0,All labels belong to the approved 17-category taxonomy.
+5,uncertain_classifications_explained,PASS,107 with unsure_note (missing_expl=0),All records carrying uncertainty/hard-case context include non-empty unsure_note explanations.
+6,no_duplicate_keys,PASS,530/530,All keys are unique.
+7,no_exact_duplicate_emails,PASS,0,0 exact duplicate emails (From+Subject+Date+Body); 4 survey-batch emails share template body across distinct dates/subjects.
+8,no_empty_email_bodies,PASS,0,All exported emails contain non-empty cleaned body text.
+9,english_language_only,PASS,0,All exported emails pass English-language threshold.
+10,no_sent_folder_or_owner_emails,PASS,"sent_folders=0, owner_authored=0",Zero emails from sent/sent_items/_sent_mail/drafts/deleted/trash/outbox and zero mailbox-owner-authored emails.
+11,no_fabricated_records,PASS,0,100% of exported keys trace directly back to enron_sample_5000.csv.
+12,no_unauthorized_client_emails,PASS,"client_label=0, unresolved_checks=0",0 client_or_customer_conversation labels; all 21 Conflict B client checks resolved during manual review (note: ward-k/gas_customers___chris_foster/47. documented in DATASHEET.md).
+13,category_distribution_targets,WARN_DOCUMENTED_SHORTAGE,met=4/6,"calendar_message=39, workflow_notification=32, vendor_or_partner_conversation=62, personal_conversation=62. Sample shortages documented in DATASHEET.md: auto_reply=4/30, bounce=3/30."
+14,max_200_colleague_conversation,PASS,58,58 <= 200 cap.
+15,all_labels_human_verified,PASS,530/530,100% of 530 exported rows verified individually in review/email_classification_review.csv (197 unreviewed rows withheld).

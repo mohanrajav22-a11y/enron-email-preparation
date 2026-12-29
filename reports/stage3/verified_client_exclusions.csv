@@ -1,1 +1,77 @@
 key,subject,body,from_address,to_addresses,suggested_category,classification_reason,human_verified_category,verification_status,unsure_note
+brawner-s/misc/6.,RE: FW: My concern,"I have really spent alot of time reviewing the situation this weekend.  I
+hope you have accepted my apologies and understood my thoughts about what
+happened.  As I said, I put myself in your shoes and can understand what you
+view is on many of the points.  I hope you could understand some of my
+confusion on how the dinner went.
+
+I do not think it will be easy for either group to put it behind us.  I hope
+you understand that you are an important customer for us (which is why the
+entire gulf desk went to dinner with you) and earning and keeping your
+respect is important.  We have a long way to go in that area.
+
+I hope things will be better today.  I am not going to have the Gulf desk
+turn on the box until I hear from you.  I apologize that I did not catch the
+""box time"" on Thursday due to the scattered  schedules the Gulf desk was
+keeping along with myself (long conference call); otherwise, you would have
+had a call from me when things settled down that day.
+
+Sincerely,
+
+Steve
+
+-----Original Message-----
+From: Sandra.F.Brawner@enron.com [mailto:Sandra.F.Brawner@enron.com]
+Sent: Friday, September 22, 2000 12:46 PM
+To: STouchstone@natsource.com
+Subject: Re: FW: My concern
+
+I have received your E-Mail.",stouchstone@natsource.com,sandra.f.brawner@enron.com,vendor_or_partner_conversation,"The email is a direct business correspondence between an Enron executive and a vendor partner (NatSource/Gulf desk) discussing a specific incident, apologies, and future cooperation.",EXCLUDE_CLIENT,excluded_confirmed_client,CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client.
+farmer-d/tufco/727.,"HPL Nom for March 9, 2001","(See attached file: HPLN0309.xls)
+
+ - HPLN0309.xls",mjones7@txu.com,daren.j.farmer@enron.com; ggreen2@txu.com; cstone1@txu.com; kenenglish@txu.com; gary.a.hanks@enron.com; earl.tisdale@enron.com; davila1@txu.com; liz.bellamy@enron.com,vendor_or_partner_conversation,"The email is from a Texas Utilities (TXU) employee to Enron personnel regarding a specific transaction ('HPL Nom') and includes an attached financial file, indicating a business discussion with a partner or vendor.",EXCLUDE_CLIENT,excluded_confirmed_client,CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client.
+lokay-m/tw_commercial_group/242.,26511 contract changes.,"Effective 10-26-2000 please change the primary receipt points on
+Transwestern contract 26511 to as follows:
+
+Central Pool #58649  5000 less 5% fuel 250 = 4750
+West Pool #58646           17105 less 5% fuel 855 = 16250
+
+Total            22105 less 5% fuel 1105= 21000
+
+Thanks for your help.
+
+Joe Barwatt
+Pacific gas and electric
+ph. 301-280-6154
+fax 301-280-6601
+
+PG&E National Energy Group and any other
+company referenced herein that uses the PG&E name or
+logo are not the same company as Pacific Gas and
+Electric Company, the regulated California utility.  Neither
+PG&E National Energy Group nor these other
+referenced companies are regulated by the California Public
+Utilities Commission.  Customers of Pacific Gas and Electric Company
+do not have to buy products from these companies in order
+to continue to receive quality regulated services from the utility.",joseph.barwatt@neg.pge.com,mlokay@enron.com,vendor_or_partner_conversation,The email is a direct business request from a vendor (Pacific Gas and Electric) regarding specific contract terms and pricing changes.,EXCLUDE_CLIENT,excluded_confirmed_client,CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client.
+pimenov-v/inbox/98.,"Cancellation of Transco Z6 NY deliveries, Dec 2001","Vladi,  as per our discussion today, Sprague and Enron are canceling our
+deal to buy 6,000 Dth Transco Z6 NY for 12/4-31/01 (Sprague buying from
+Enron). Due to Enron's inability to deliver physical gas, Sprague will
+purchase supply from alternate suppliers.  You and I netted out physical
+deliveries for 12/1-3.
+
+We will notify downstream LDC's not to accept any gas from Enron for us. If
+you have any questions, please do not hesitate to contact me.  Thank you.
+
+Cynthia L. Armstrong
+Managing Dir., Nat. Gas Supply & Risk Management
+Sprague Energy Corp.
+Two International Drive, Suite 200
+Portsmouth, NH 03801-0609
+Direct Telephone: (603) 766-7412
+Fax:                    (603) 430-5320
+Cell:                    (603) 502-6556
+Pager:                 (800) 946-4645 Pin #: 6221678",carmstrong@spragueenergy.com,vladi.pimenov@enron.com,vendor_or_partner_conversation,The email is a direct business communication from Cynthia Armstrong of Sprague Energy Corp. regarding the cancellation of a gas supply deal with Enron.,EXCLUDE_CLIENT,excluded_confirmed_client,CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client.
+ward-k/gas_customers___chris_foster/47.,Customer info,"Hope this helps
+
+ - enron1.xls",willwestern@email.msn.com,kim.ward@enron.com,vendor_or_partner_conversation,"The email is from an external sender (willwestern@email.msn.com) to an Enron employee regarding customer information, which fits the definition of a business correspondence with a vendor or partner.",EXCLUDE_CLIENT,excluded_confirmed_client,CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client.

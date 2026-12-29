@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -96,6 +97,7 @@ def interactive_loop(status_filter: str | None, batch_size: int, group_by: str) 
         if r["unsure_note"]:
             print(f"Unsure    : {r['unsure_note']}")
 
+        item_start = time.monotonic()
         while True:
             cmd = input(
                 "Action ([Enter]=approve, 1-16 or name=change, x=EXCLUDE_CLIENT, s=skip, full=full body, q=quit): "
@@ -116,6 +118,7 @@ def interactive_loop(status_filter: str | None, batch_size: int, group_by: str) 
                     decision=review_core.EXCLUDE_MARKER,
                     unsure_note=note if note else None,
                     reviewer_tool="review_helper_cli",
+                    review_duration_sec=round(time.monotonic() - item_start, 2),
                 )
                 break
             if cmd == "":
@@ -135,6 +138,7 @@ def interactive_loop(status_filter: str | None, batch_size: int, group_by: str) 
                 decision=chosen,
                 unsure_note=note_arg,
                 reviewer_tool="review_helper_cli",
+                review_duration_sec=round(time.monotonic() - item_start, 2),
             )
             break
 

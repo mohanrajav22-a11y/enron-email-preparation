@@ -1,9 +1,15 @@
 """
-Batch-Based Local Web Review Interface for Enron Email Classification
+Batch-Based Local Web Review Interface (Pass 2 Safer Workbench)
 
-Uses Python's built-in http.server (zero external dependencies) and shares
-scripts/review_core.py for atomic persistence, confidence-based triage
-prioritization, similarity grouping, audit trail logging, and safe export.
+Upgrades:
+- Per-email active reading duration logging (review_duration_sec -> review_audit_trail.csv)
+- Clear email display (prominent Subject/Sender/Recipient, Qwen 3.5 4B reason,
+  sans/mono body toggle, visual quoted-reply/forward separator highlighting,
+  grouped KEEP/BOUNCE/DROP category guide)
+- Safer approval controls:
+  * 3-second dwell lock before Approve / Confirm / Exclude activates
+  * Enter key disabled from blind submission
+  * Two-step category selection (select pill -> Confirm Selection [S]) to prevent mis-clicks
 
 Run from workspace root:
   python scripts/review_ui.py
@@ -27,19 +33,38 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import review_core  # noqa: E402
 
+CATEGORY_GROUPS = [
+    ("KEEP", "colleague_conversation", "Internal Enron person-to-person work email"),
+    ("KEEP", "vendor_or_partner_conversation", "External vendor, partner, counsel, or regulator"),
+    ("KEEP", "personal_conversation", "Personal/family/friends email (not newsletters or work)"),
+    ("KEEP", "mailing_list_discussion", "Human replies/discussion on a mailing list"),
+    ("KEEP", "chain_forward_by_person", "Person forwarding an email/joke/info chain"),
+    ("KEEP", "institution_notice", "Official company-wide / HR / executive notice"),
+    ("KEEP", "workflow_notification", "Automated system/Concur/IT/approval/receipt alert"),
+    ("KEEP", "calendar_message", "Real meeting invite, update, or calendar entry"),
+    ("KEEP", "auto_reply", "Automated out-of-office / vacation responder"),
+    ("BOUNCE", "bounce", "Delivery failure / DSN / returned mail"),
+    ("DROP", "promotion", "Commercial sales offer, airline/retail promo, event ad"),
+    ("DROP", "newsletter", "External/list news digest, market report, bulletin"),
+    ("DROP", "phishing_scam", "Fake security/bank/award/credential scam lure"),
+    ("DROP", "social_notification", "Dating site, social network, or e-card alert"),
+    ("DROP", "survey_request", "Request asking recipient to complete a survey"),
+    ("DROP", "other_junk", "Other unsolicited bulk junk/spam"),
+]
+
 HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Enron Email Batch Verification Workbench</title>
+<title>Enron Email Verification Workbench (Pass 2)</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --panel-2: #162032;
-    --border: #334155;
-    --text: #e2e8f0;
+    --bg: #0b1220;
+    --panel: #172133;
+    --panel-2: #111a2a;
+    --border: #2c3b55;
+    --text: #e5ecf6;
     --muted: #94a3b8;
     --accent: #38bdf8;
     --ok: #22c55e;
@@ -50,26 +75,22 @@ HTML_PAGE = r"""<!DOCTYPE html>
   * { box-sizing: border-box; }
   body {
     margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.45;
+    background: var(--bg); color: var(--text); line-height: 1.5;
   }
   header {
     background: var(--panel-2); border-bottom: 1px solid var(--border);
-    padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px;
+    padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px;
     align-items: center; justify-content: space-between;
   }
   .title-block h1 { margin: 0; font-size: 18px; font-weight: 700; }
   .title-block .sub { font-size: 12px; color: var(--muted); }
-  .stats-strip {
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-  }
+  .stats-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .stat-pill {
     background: var(--panel); border: 1px solid var(--border);
     padding: 5px 10px; border-radius: 8px; font-size: 12px;
   }
   .stat-pill b { color: var(--accent); }
-  .progress-wrap {
-    width: 100%; height: 6px; background: #0b1220;
-  }
+  .progress-wrap { width: 100%; height: 6px; background: #070d18; }
   .progress-fill {
     height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent));
     width: 0%; transition: width 0.25s ease;
@@ -79,8 +100,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
     padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
   }
   .toolbar label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  select, input[type="text"], textarea {
-    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+  select, input[type="text"] {
+    background: #0b1220; color: var(--text); border: 1px solid var(--border);
     border-radius: 6px; padding: 6px 8px; font-size: 13px;
   }
   button {
@@ -88,17 +109,18 @@ HTML_PAGE = r"""<!DOCTYPE html>
     padding: 7px 12px; font-size: 13px; font-weight: 600;
     background: var(--panel-2); color: var(--text);
   }
-  button:hover { border-color: var(--accent); }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
   button.primary { background: #166534; border-color: #22c55e; color: #fff; }
-  button.primary:hover { background: #15803d; }
+  button.primary:hover:not(:disabled) { background: #15803d; }
+  button.confirm-btn { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+  button.confirm-btn:hover:not(:disabled) { background: #2563eb; }
   button.danger { background: #7f1d1d; border-color: #ef4444; color: #fff; }
-  button.danger:hover { background: #991b1b; }
+  button.danger:hover:not(:disabled) { background: #991b1b; }
   button.warn { background: #78350f; border-color: #f59e0b; color: #fff; }
   button.accent { background: #075985; border-color: #38bdf8; color: #fff; }
 
-  .main {
-    display: grid; grid-template-columns: 330px 1fr; height: calc(100vh - 132px);
-  }
+  .main { display: grid; grid-template-columns: 330px 1fr; height: calc(100vh - 134px); }
   .sidebar {
     border-right: 1px solid var(--border); background: var(--panel-2);
     overflow-y: auto; padding: 10px;
@@ -110,40 +132,33 @@ HTML_PAGE = r"""<!DOCTYPE html>
   }
   .batch-item {
     padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
-    margin-bottom: 6px; cursor: pointer; background: var(--panel);
-    font-size: 12px;
+    margin-bottom: 6px; cursor: pointer; background: var(--panel); font-size: 12px;
   }
   .batch-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .batch-item.verified { border-left: 4px solid var(--ok); opacity: 0.85; }
   .batch-item.excluded { border-left: 4px solid var(--danger); opacity: 0.82; }
   .batch-item.p1 { border-left: 4px solid var(--warn); }
   .batch-item .row-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
-  .batch-item .subj {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
-  }
+  .batch-item .subj { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .batch-item .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
 
-  .workspace {
-    overflow-y: auto; padding: 16px 22px; display: flex; flex-direction: column; gap: 14px;
-  }
-  .banner {
-    padding: 10px 14px; border-radius: 8px; font-size: 13px; border: 1px solid;
-  }
+  .workspace { overflow-y: auto; padding: 16px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .banner { padding: 10px 14px; border-radius: 8px; font-size: 13px; border: 1px solid; }
   .banner.client { background: rgba(239, 68, 68, 0.14); border-color: var(--danger); color: #fecaca; }
   .banner.uncertain { background: rgba(245, 158, 11, 0.14); border-color: var(--warn); color: #fde68a; }
-  .banner.info { background: rgba(56, 189, 248, 0.10); border-color: var(--accent); color: #bae6fd; }
+  .banner.info {
+    background: rgba(56, 189, 248, 0.10); border-color: var(--accent); color: #bae6fd;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
 
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
-  }
-  .kv-grid {
-    display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px;
-  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .email-subject-hero { font-size: 17px; font-weight: 700; color: #f8fafc; margin: 6px 0 10px; }
+  .kv-grid { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 13.5px; }
   .kv-grid .k { color: var(--muted); font-weight: 600; }
   .kv-grid .v { word-break: break-word; }
 
   .tag {
-    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px;
     font-weight: 700; margin-right: 6px;
   }
   .tag.p1 { background: #78350f; color: #fde68a; }
@@ -152,32 +167,43 @@ HTML_PAGE = r"""<!DOCTYPE html>
   .tag.cat { background: #312e81; color: #ddd6fe; }
   .tag.verified { background: #14532d; color: #bbf7d0; }
   .tag.excl { background: #7f1d1d; color: #fecaca; }
+  .tag.timer { background: #0f172a; border: 1px solid var(--accent); color: var(--accent); }
 
+  .body-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
   .body-box {
-    background: #0b1220; border: 1px solid var(--border); border-radius: 8px;
-    padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px; white-space: pre-wrap; max-height: 330px; overflow-y: auto;
-    color: #e2e8f0;
+    background: #080f1c; border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; font-size: 14px; line-height: 1.62; max-height: 360px;
+    overflow-y: auto; color: #eef3fa; white-space: pre-wrap; word-break: break-word;
   }
-  .action-panel {
-    display: flex; flex-direction: column; gap: 10px;
+  .body-box.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .quote-sep {
+    display: block; margin: 10px 0 4px; padding-top: 6px;
+    border-top: 1px dashed #334155; color: #93c5fd; font-weight: 600;
   }
-  .action-row {
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  }
-  .cat-pills {
-    display: flex; flex-wrap: wrap; gap: 6px;
-  }
+
+  .action-panel { display: flex; flex-direction: column; gap: 12px; }
+  .action-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .cat-group { margin-top: 4px; }
+  .cat-group-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.05em; margin-bottom: 5px; }
+  .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .cat-pill {
-    padding: 5px 9px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border);
-    background: #0f172a; color: var(--text); cursor: pointer;
+    padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: #0b1220; color: var(--text); cursor: pointer;
   }
   .cat-pill:hover { border-color: var(--accent); }
   .cat-pill.suggested { border-color: var(--purple); }
+  .cat-pill.pending-pick { background: #1e3a8a; border-color: #60a5fa; color: #fff; box-shadow: 0 0 0 1px #60a5fa; }
   .cat-pill.chosen { background: #166534; border-color: #22c55e; color: #fff; }
+
+  .pending-bar {
+    background: rgba(37, 99, 235, 0.16); border: 1px solid #60a5fa; border-radius: 8px;
+    padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  }
   .shortcuts { font-size: 11.5px; color: var(--muted); }
   kbd {
-    background: #0f172a; border: 1px solid var(--border); border-radius: 4px;
+    background: #0b1220; border: 1px solid var(--border); border-radius: 4px;
     padding: 1px 5px; font-size: 11px; color: var(--text);
   }
   .toast {
@@ -190,8 +216,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <body>
 <header>
   <div class="title-block">
-    <h1>Enron Email Batch Verification Workbench</h1>
-    <div class="sub">Individual human confirmation required for every record • Auto-saved + audit-logged</div>
+    <h1>Enron Email Verification Workbench (Pass 2)</h1>
+    <div class="sub">3s dwell guard • Per-email review duration logged • Two-step category selection</div>
   </div>
   <div class="stats-strip" id="statsStrip">Loading...</div>
 </header>
@@ -200,7 +226,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <div class="toolbar">
   <label>Queue:
     <select id="filterMode">
-      <option value="unverified">Unverified Only</option>
+      <option value="unverified">Unverified / Recheck Queue</option>
       <option value="p1">P1 High-Risk / Uncertain / Client</option>
       <option value="client">Conflict B Client Checks</option>
       <option value="all">All 727 Records</option>
@@ -229,7 +255,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <button onclick="prevBatch()">◀ Prev Batch</button>
   <span id="batchLabel" style="font-size:12px;color:var(--muted)">Batch 1/1</span>
   <button onclick="nextBatch()">Next Batch ▶</button>
-  <button class="accent" onclick="exportVerified()" title="Export strictly human-verified rows only">Export Verified CSV</button>
+  <button class="accent" onclick="exportVerified()">Export Verified CSV</button>
 </div>
 
 <div class="main">
@@ -249,12 +275,17 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <div class="toast" id="toast"></div>
 
 <script>
-const CATEGORIES = __CATEGORIES_JSON__;
+const CATEGORY_GROUPS = __CATEGORY_GROUPS_JSON__;
+const MIN_DWELL_SEC = 3;
 let ALL_ROWS = [];
 let STATS = {};
 let FILTERED = [];
 let currentBatch = 0;
 let currentKey = null;
+let pendingSelection = null;
+let emailOpenedAtMs = Date.now();
+let dwellTicker = null;
+let monoMode = false;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -262,12 +293,33 @@ function esc(s) {
   }[c]));
 }
 
-function showToast(msg, ms=2600) {
+function formatBodyHtml(bodyText) {
+  const lines = String(bodyText ?? '').split(/\r?\n/);
+  return lines.map(ln => {
+    const escaped = esc(ln);
+    if (/^\s*-{4,}\s*(?:Original Message|Forwarded by)/i.test(ln)) {
+      return `<span class="quote-sep">${escaped}</span>`;
+    }
+    return escaped;
+  }).join('\n');
+}
+
+function showToast(msg, ms=2800) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(t._timer);
   t._timer = setTimeout(() => { t.style.display = 'none'; }, ms);
+}
+
+function elapsedSec() {
+  return Math.max(0, (Date.now() - emailOpenedAtMs) / 1000);
+}
+
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
 async function fetchState() {
@@ -281,15 +333,16 @@ async function fetchState() {
 
 function renderStats() {
   const s = STATS;
+  const ds = s.duration_stats || { timed_decisions: 0, total_active_sec: 0, avg_sec: 0 };
   const pct = s.total ? Math.round((s.verified_total / s.total) * 1000) / 10 : 0;
   document.getElementById('progressFill').style.width = pct + '%';
   document.getElementById('statsStrip').innerHTML = `
     <span class="stat-pill">Verified: <b>${s.verified_total}/${s.total}</b> (${pct}%)</span>
     <span class="stat-pill">Included: <b>${s.verified_included}</b></span>
-    <span class="stat-pill">Excluded Client: <b>${s.excluded_client}</b></span>
+    <span class="stat-pill">Client Excl: <b>${s.excluded_client}</b></span>
     <span class="stat-pill">Remaining: <b>${s.remaining}</b></span>
-    <span class="stat-pill">P1 Left: <b>${(s.tier_remaining||{}).P1_HIGH_RISK || 0}</b></span>
     <span class="stat-pill">Changed: <b>${s.changed_from_suggested}</b></span>
+    <span class="stat-pill">Timed: <b>${ds.timed_decisions}</b> (avg <b>${ds.avg_sec}s</b>, total <b>${formatDuration(ds.total_active_sec)}</b>)</span>
   `;
 }
 
@@ -337,7 +390,6 @@ function applyFilters(resetBatch=true) {
   const bs = parseInt(document.getElementById('batchSize').value, 10);
   const maxBatch = Math.max(0, Math.ceil(FILTERED.length / bs) - 1);
   if (currentBatch > maxBatch) currentBatch = maxBatch;
-
   renderBatch();
 }
 
@@ -361,12 +413,15 @@ function renderBatch() {
     document.getElementById('batchList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">No matching records in this view.</div>';
     document.getElementById('workspace').innerHTML = '<div class="card">No records to display for the current filter.</div>';
     currentKey = null;
+    clearInterval(dwellTicker);
     return;
   }
 
+  let changedKey = false;
   if (!slice.some(r => r.key === currentKey)) {
     const firstUnverified = slice.find(r => !r.is_verified);
     currentKey = (firstUnverified || slice[0]).key;
+    changedKey = true;
   }
 
   document.getElementById('batchList').innerHTML = slice.map((r, i) => {
@@ -385,11 +440,53 @@ function renderBatch() {
     </div>`;
   }).join('');
 
+  if (changedKey || !dwellTicker) {
+    resetDwellTimer();
+  }
   renderWorkspace();
 }
 
+function resetDwellTimer() {
+  emailOpenedAtMs = Date.now();
+  pendingSelection = null;
+  clearInterval(dwellTicker);
+  dwellTicker = setInterval(updateDwellUI, 250);
+}
+
+function updateDwellUI() {
+  const el = elapsedSec();
+  const rem = Math.max(0, Math.ceil(MIN_DWELL_SEC - el));
+  const timerEl = document.getElementById('dwellBadge');
+  if (timerEl) timerEl.textContent = `Reading time: ${el.toFixed(1)}s`;
+
+  const locked = el < MIN_DWELL_SEC;
+  const approveBtn = document.getElementById('approveBtn');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const exclBtn = document.getElementById('exclBtn');
+  const r = ALL_ROWS.find(x => x.key === currentKey);
+
+  if (approveBtn && r) {
+    approveBtn.disabled = locked;
+    approveBtn.textContent = locked
+      ? `Read email... (${rem}s)`
+      : `✓ Approve Suggested (${r.suggested_category}) [A]`;
+  }
+  if (confirmBtn) {
+    confirmBtn.disabled = locked;
+    confirmBtn.textContent = locked
+      ? `Confirm (${rem}s)...`
+      : `✓ Confirm "${pendingSelection}" [S]`;
+  }
+  if (exclBtn) {
+    exclBtn.disabled = locked;
+  }
+}
+
 function selectKey(k) {
-  currentKey = k;
+  if (k !== currentKey) {
+    currentKey = k;
+    resetDwellTimer();
+  }
   renderBatch();
 }
 
@@ -402,6 +499,16 @@ function nextBatch() {
   if (currentBatch < maxBatch) { currentBatch++; currentKey = null; renderBatch(); }
 }
 
+function pickCategory(cat) {
+  pendingSelection = cat;
+  renderWorkspace();
+}
+
+function toggleMono() {
+  monoMode = !monoMode;
+  renderWorkspace();
+}
+
 function renderWorkspace() {
   const r = ALL_ROWS.find(x => x.key === currentKey);
   if (!r) return;
@@ -411,11 +518,14 @@ function renderWorkspace() {
 
   let banners = '';
   if (isClientCheck) {
-    banners += `<div class="banner client"><b>CONFLICT B CLIENT CHECK:</b> Verify whether this external email is a true customer/client (press <b>X</b> / <code>EXCLUDE_CLIENT</code>) or an eligible vendor/partner/regulator/counsel.</div>`;
+    banners += `<div class="banner client"><b>CONFLICT B CLIENT CHECK:</b> Verify whether this external email is a true customer/client (select <code>EXCLUDE_CLIENT</code>) or an eligible vendor/partner/regulator/counsel.</div>`;
   } else if (isUncertain) {
-    banners += `<div class="banner uncertain"><b>UNCERTAIN / HIGH-PRIORITY REVIEW:</b> ${esc(r.suspicious_flags.join(' • ') || r.unsure_note || 'Check full context carefully.')}</div>`;
+    banners += `<div class="banner uncertain"><b>REVIEW FOCUS:</b> ${esc(r.suspicious_flags.join(' • ') || r.unsure_note || 'Read full email body before verifying.')}</div>`;
   }
-  banners += `<div class="banner info"><b>Triage Priority:</b> ${esc(r.priority_tier)} (triage score ${r.triage_confidence} — <i>triage ordering only, NOT proof of correctness</i>) • Grouped by domain <b>${esc(r.sender_domain)}</b></div>`;
+  banners += `<div class="banner info">
+    <span><b>Triage Priority:</b> ${esc(r.priority_tier)} (score ${r.triage_confidence} — <i>ordering only, NOT proof of correctness</i>) • Domain <b>${esc(r.sender_domain)}</b></span>
+    <span class="tag timer" id="dwellBadge">Reading time: ${elapsedSec().toFixed(1)}s</span>
+  </div>`;
 
   const tierTagCls = r.priority_tier === 'P1_HIGH_RISK' ? 'p1' : (r.priority_tier === 'P2_MEDIUM_CHECK' ? 'p2' : 'p3');
   const statusBadge = r.is_verified
@@ -424,32 +534,49 @@ function renderWorkspace() {
       : `<span class="tag verified">VERIFIED: ${esc(r.human_verified_category)}</span>`)
     : `<span class="tag ${tierTagCls}">${esc(r.verification_status)}</span>`;
 
-  const pillsHtml = CATEGORIES.map((c, idx) => {
-    const cls = [
-      'cat-pill',
-      c === r.suggested_category ? 'suggested' : '',
-      c === r.human_verified_category ? 'chosen' : ''
-    ].join(' ');
-    const hk = idx < 9 ? `[${idx+1}] ` : '';
-    return `<button class="${cls}" onclick="submitDecision('${esc(c)}')">${hk}${esc(c)}</button>`;
+  const groupsHtml = ['KEEP', 'BOUNCE', 'DROP'].map(grp => {
+    const items = CATEGORY_GROUPS.filter(x => x[0] === grp);
+    const pills = items.map(([_, cat, hint]) => {
+      const cls = [
+        'cat-pill',
+        cat === r.suggested_category ? 'suggested' : '',
+        cat === pendingSelection ? 'pending-pick' : '',
+        cat === r.human_verified_category ? 'chosen' : ''
+      ].join(' ');
+      return `<button class="${cls}" title="${esc(hint)}" onclick="pickCategory('${esc(cat)}')">${esc(cat)}</button>`;
+    }).join('');
+    return `<div class="cat-group"><div class="cat-group-title">${grp}</div><div class="cat-pills">${pills}</div></div>`;
   }).join('');
+
+  const pendingBarHtml = pendingSelection ? `
+    <div class="pending-bar">
+      <span>Selected category: <b>${esc(pendingSelection)}</b> (not saved until confirmed)</span>
+      <div style="display:flex;gap:8px">
+        <button class="confirm-btn" id="confirmBtn" onclick="submitDecision('${esc(pendingSelection)}')">✓ Confirm "${esc(pendingSelection)}" [S]</button>
+        <button onclick="pendingSelection=null;renderWorkspace()">Cancel</button>
+      </div>
+    </div>
+  ` : '';
 
   document.getElementById('workspace').innerHTML = `
     ${banners}
     <div class="card">
-      <div style="margin-bottom:8px">${statusBadge}<span class="tag cat">Suggested: ${esc(r.suggested_category)}</span></div>
+      <div>${statusBadge}<span class="tag cat">Qwen 3.5 4B Suggestion: ${esc(r.suggested_category)}</span></div>
+      <div class="email-subject-hero">${esc(r.subject || '(no subject)')}</div>
       <div class="kv-grid">
         <div class="k">Key</div><div class="v"><code>${esc(r.key)}</code></div>
-        <div class="k">From</div><div class="v">${esc(r.from_address || '(missing)')}</div>
+        <div class="k">From</div><div class="v"><b>${esc(r.from_address || '(missing)')}</b></div>
         <div class="k">To</div><div class="v">${esc(r.to_addresses || '(missing)')}</div>
-        <div class="k">Subject</div><div class="v"><b>${esc(r.subject || '(no subject)')}</b></div>
-        <div class="k">AI Reason</div><div class="v">${esc(r.classification_reason)}</div>
+        <div class="k">Model Reason</div><div class="v">${esc(r.classification_reason)}</div>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600">FULL EMAIL BODY</div>
-      <div class="body-box">${esc(r.body)}</div>
+      <div class="body-header">
+        <span style="font-size:12px;color:var(--muted);font-weight:700">FULL EMAIL BODY (${r.body.length} chars)</span>
+        <button style="padding:3px 9px;font-size:11.5px" onclick="toggleMono()">${monoMode ? 'Switch to Readable Sans' : 'Switch to Monospace'}</button>
+      </div>
+      <div class="body-box ${monoMode ? 'mono' : ''}">${formatBodyHtml(r.body)}</div>
     </div>
 
     <div class="card action-panel">
@@ -458,20 +585,22 @@ function renderWorkspace() {
           <input type="text" id="unsureInput" value="${esc(r.unsure_note)}" style="width:100%;margin-top:4px" placeholder="Optional explanation or uncertainty note..." />
         </label>
       </div>
+      ${pendingBarHtml}
       <div class="action-row">
-        <button class="primary" onclick="submitDecision('${esc(r.suggested_category)}')">✓ Approve Suggested (${esc(r.suggested_category)}) [A / Enter]</button>
-        <button class="danger" onclick="submitDecision('EXCLUDE_CLIENT')">✖ EXCLUDE_CLIENT [X]</button>
+        <button class="primary" id="approveBtn" onclick="submitDecision('${esc(r.suggested_category)}')">✓ Approve Suggested (${esc(r.suggested_category)}) [A]</button>
+        <button class="danger" id="exclBtn" onclick="pickCategory('EXCLUDE_CLIENT')">✖ Select EXCLUDE_CLIENT [X]</button>
         <button class="warn" onclick="moveStep(1)">Skip / Next [J / →]</button>
         <button onclick="moveStep(-1)">◀ Prev [K / ←]</button>
         ${r.is_verified ? `<button onclick="submitDecision('__RESET__')">↺ Reset Pending [R]</button>` : ''}
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px">Or click any category to assign & confirm individually:</div>
-      <div class="cat-pills">${pillsHtml}</div>
+      <div style="font-size:12px;color:var(--muted)">Step 1: Click a category below (hover for definition) → Step 2: Click <b>Confirm</b> (or press <kbd>S</kbd>):</div>
+      ${groupsHtml}
       <div class="shortcuts">
-        Shortcuts: <kbd>A</kbd> / <kbd>Enter</kbd> Approve • <kbd>1</kbd>-<kbd>9</kbd> Change to category 1-9 • <kbd>X</kbd> EXCLUDE_CLIENT • <kbd>J</kbd>/<kbd>→</kbd> Next • <kbd>K</kbd>/<kbd>←</kbd> Prev • <kbd>U</kbd> Edit Note • <kbd>R</kbd> Reset
+        Safe Shortcuts (after ${MIN_DWELL_SEC}s reading dwell; <b>Enter disabled</b>): <kbd>A</kbd> Approve Suggested • <kbd>S</kbd> Confirm Selected Category • <kbd>X</kbd> Select EXCLUDE_CLIENT • <kbd>J</kbd>/<kbd>→</kbd> Next • <kbd>K</kbd>/<kbd>←</kbd> Prev • <kbd>U</kbd> Edit Note • <kbd>R</kbd> Reset
       </div>
     </div>
   `;
+  updateDwellUI();
 }
 
 function moveStep(delta) {
@@ -481,6 +610,7 @@ function moveStep(delta) {
   const nextIdx = idx + delta;
   if (nextIdx >= 0 && nextIdx < slice.length) {
     currentKey = slice[nextIdx].key;
+    resetDwellTimer();
     renderBatch();
   } else if (delta > 0) {
     nextBatch();
@@ -491,10 +621,14 @@ function moveStep(delta) {
 
 async function submitDecision(decision) {
   if (!currentKey) return;
+  const dur = Number(elapsedSec().toFixed(2));
+  if (decision !== '__RESET__' && dur < MIN_DWELL_SEC) {
+    showToast(`Please read email for at least ${MIN_DWELL_SEC}s before verifying (${dur.toFixed(1)}s elapsed).`);
+    return;
+  }
   const noteEl = document.getElementById('unsureInput');
   const note = noteEl ? noteEl.value : null;
 
-  // Determine next target BEFORE updating list (in case filter is 'unverified')
   const slice = getBatchSlice();
   const curIdx = slice.findIndex(r => r.key === currentKey);
   const nextCandidate = slice.slice(curIdx + 1).find(r => !r.is_verified) || slice[curIdx + 1] || slice[0];
@@ -503,7 +637,7 @@ async function submitDecision(decision) {
   const res = await fetch('/api/decide', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: currentKey, decision, unsure_note: note })
+    body: JSON.stringify({ key: currentKey, decision, unsure_note: note, review_duration_sec: dur })
   });
   const data = await res.json();
   if (!res.ok) {
@@ -511,15 +645,18 @@ async function submitDecision(decision) {
     return;
   }
 
-  // Update local row in ALL_ROWS preserving order
   const updated = data.row;
   const idx = ALL_ROWS.findIndex(x => x.key === updated.key);
   if (idx >= 0) ALL_ROWS[idx] = updated;
   STATS = data.stats;
   renderStats();
-  if (nextKeyHint) currentKey = nextKeyHint;
+  if (nextKeyHint) {
+    currentKey = nextKeyHint;
+    resetDwellTimer();
+  }
+  pendingSelection = null;
   applyFilters(false);
-  showToast(`Saved ${updated.key} → ${updated.human_verified_category || 'pending'}`);
+  showToast(`Saved ${updated.key} → ${updated.human_verified_category || 'pending'} (${dur.toFixed(1)}s)`);
 }
 
 async function exportVerified() {
@@ -531,7 +668,7 @@ async function exportVerified() {
   }
   const msg = data.is_complete
     ? `Exported ALL ${data.exported_verified_count} verified rows (+ ${data.excluded_client_count} client exclusions).`
-    : `Exported ${data.exported_verified_count} verified rows ONLY (${data.unreviewed_skipped_count} unreviewed skipped—never auto-verified).`;
+    : `Exported ${data.exported_verified_count} verified rows ONLY (${data.unreviewed_skipped_count} unreviewed skipped).`;
   showToast(msg, 4500);
 }
 
@@ -551,12 +688,15 @@ document.addEventListener('keydown', (e) => {
   if (!r) return;
 
   const k = e.key.toLowerCase();
-  if (k === 'a' || e.key === 'Enter') {
+  if (k === 'a') {
     e.preventDefault();
     submitDecision(r.suggested_category);
+  } else if (k === 's' && pendingSelection) {
+    e.preventDefault();
+    submitDecision(pendingSelection);
   } else if (k === 'x') {
     e.preventDefault();
-    submitDecision('EXCLUDE_CLIENT');
+    pickCategory('EXCLUDE_CLIENT');
   } else if (k === 'j' || e.key === 'ArrowRight' || e.key === 'ArrowDown') {
     e.preventDefault();
     moveStep(1);
@@ -570,10 +710,6 @@ document.addEventListener('keydown', (e) => {
   } else if (k === 'r' && r.is_verified) {
     e.preventDefault();
     submitDecision('__RESET__');
-  } else if (/^[1-9]$/.test(e.key)) {
-    e.preventDefault();
-    const idx = parseInt(e.key, 10) - 1;
-    if (idx < CATEGORIES.length) submitDecision(CATEGORIES[idx]);
   }
 });
 
@@ -594,7 +730,7 @@ def enrich_row(row: dict[str, str]) -> dict[str, object]:
 
 class ReviewHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
-        return  # Keep terminal clean
+        return
 
     def _send_json(self, status: int, payload: object) -> None:
         body = json.dumps(payload).encode("utf-8")
@@ -608,7 +744,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/":
             html_bytes = HTML_PAGE.replace(
-                "__CATEGORIES_JSON__", json.dumps(review_core.APPROVED_CATEGORIES)
+                "__CATEGORY_GROUPS_JSON__", json.dumps(CATEGORY_GROUPS)
             ).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -643,11 +779,14 @@ class ReviewHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/decide":
             try:
+                dur = payload.get("review_duration_sec")
+                dur_val = float(dur) if dur is not None else None
                 res = review_core.apply_decision(
                     key=str(payload["key"]),
                     decision=str(payload["decision"]),
                     unsure_note=payload.get("unsure_note"),
                     reviewer_tool="review_ui_web",
+                    review_duration_sec=dur_val,
                 )
                 self._send_json(
                     HTTPStatus.OK,
@@ -685,7 +824,7 @@ def main() -> None:
     server = ThreadingHTTPServer((args.host, args.port), ReviewHandler)
     url = f"http://{args.host}:{args.port}"
     print(f"Batch Review UI running at {url}")
-    print(f"Loaded {stats['total']} rows | Already verified: {stats['verified_total']} | Remaining: {stats['remaining']}")
+    print(f"Loaded {stats['total']} rows | Verified: {stats['verified_total']} | Remaining: {stats['remaining']}")
     print("Press Ctrl+C to stop.")
     if not args.no_browser:
         webbrowser.open(url)

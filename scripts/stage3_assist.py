@@ -1,508 +1,274 @@
 """
-Stage 3: Strategic Candidate Selection & Context-Aware Classification Assistance
+Stage 3: Strategic Candidate Selection & Ollama (qwen3.5:4b) Classification Assistance
 
-Reads work/stage2/cleaned_emails.csv (3,866 eligible emails) and selects a
-mailbox-diverse, strategically balanced review batch (~740-780 emails) covering:
-  - Full recall of rare categories (bounce, auto_reply, phishing_scam, survey_request,
-    social_notification, mailing_list_discussion, other_junk)
-  - >= 60 candidates each for calendar_message, workflow_notification,
-    vendor_or_partner_conversation, personal_conversation, chain_forward_by_person,
-    institution_notice, promotion, newsletter
-  - <= 165 colleague_conversation (leaving comfortable margin below 200 cap)
-  - A curated sample of Option-A client-check emails flagged for Conflict B review
+Uses local Ollama model qwen3.5:4b (http://127.0.0.1:11434/api/chat, think=False,
+format="json", temperature=0.0) reading full email context (From, To, Subject, Body)
+to produce suggested_category, classification_reason, and uncertainty/Conflict-B flags.
 
-Generates:
-  review/email_classification_review.csv (human_verified_category left blank!)
-  reports/stage3/stage3_candidate_summary.csv
-  reports/stage3/stage3_summary.md
+Leaves human_verified_category 100% blank until genuine manual human verification.
+
+Modes:
+  --mode reclassify-existing   Archive Pass 1 and re-classify all rows in
+                               review/email_classification_review.csv using qwen3.5:4b.
+  --mode select                Select ~727 strategic candidates from cleaned_emails.csv
+                               and classify them using qwen3.5:4b.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
+import json
 import random
 import re
+import sys
+import time
+import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
 csv.field_size_limit(10**7)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import review_core  # noqa: E402
+
+BASE_DIR = SCRIPT_DIR.parent
 CLEANED_CSV = BASE_DIR / "work" / "stage2" / "cleaned_emails.csv"
 REVIEW_CSV = BASE_DIR / "review" / "email_classification_review.csv"
+CACHE_JSONL = BASE_DIR / "work" / "stage3" / "qwen35_4b_cache.jsonl"
 REPORT_DIR = BASE_DIR / "reports" / "stage3"
 
+OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
+OLLAMA_MODEL = "qwen3.5:4b"
 SEED = 42
 
-PERSONAL_DOMAINS = {
-    "hotmail.com",
-    "aol.com",
-    "yahoo.com",
-    "earthlink.net",
-    "msn.com",
-    "flash.net",
-    "swbell.net",
-    "houston.rr.com",
-    "compuserve.com",
-    "prodigy.net",
-    "att.net",
-    "juno.com",
-    "mindspring.com",
-    "worldnet.att.net",
-    "sprynet.com",
-    "texas.net",
-    "wt.net",
-    "lycos.com",
-    "cs.com",
-    "verizon.net",
-    "zdnetonebox.com",
-    "stanford.edu",
-    "netscape.net",
-}
+ALLOWED_SET = set(review_core.APPROVED_CATEGORIES)
 
-RE_MAILING_LIST_ADDR = re.compile(
-    r"listserv|yahoogroups|egroups|majordomo|lists\.|mailman\.", re.I
-)
-RE_CALENDAR_BODY = re.compile(
-    r"calendar entry:|appointment|when:\s*\S+.*where:\s*\S+|please mark your calendar|"
-    r"there will be a meeting\b",
-    re.I | re.S,
-)
-RE_CALENDAR_SUBJ = re.compile(
-    r"^(?:accepted|declined|tentative|invitation|canceled|cancelled|rescheduled|updated):",
-    re.I,
-)
-RE_MEETING_NON_INVITE = re.compile(
-    r"\b(?:minutes|notes|summary|follow[- ]?up|comments|action items|agenda items|recap)\b",
-    re.I,
-)
-RE_WORKFLOW_FROM = re.compile(
-    r"arsystem@|sap\.hotline|registrar\.isc|ipayit@|enron\.it@|it\.security|"
-    r"nyadmin@intcx|administration\.enron|citibank\.m0\.net|fsddatasvc|confirmit@|"
-    r"enron\.payroll|hr\.online|clickpaper|eol\.admin|enrononline",
-    re.I,
-)
-RE_WORKFLOW_BODY = re.compile(
-    r"(?:your approval is overdue|request submitted:\s*access request|"
-    r"action requested:\s*past due invoice|you have been successfully enrolled|"
-    r"system outage notification|password reset|access request for |"
-    r"scheduled.*outage|outlook email notification|scheduled outlook migration date)",
-    re.I,
-)
-RE_INSTITUTION_FROM = re.compile(
-    r"announcements\.enron|enron\.announcements|office\.of\.the\.chairman|public\.relations|"
-    r"enron\.communications|enron\.security|corporate\.communications|"
-    r"parking\.transportation|transportation\.parking|40enron|no\.address|chairman\.ets",
-    re.I,
-)
-RE_SURVEY = re.compile(
-    r"(?:\bsurvey\b|\bquestionnaire\b|rate your experience|take a few minutes.*(?:survey|feedback)|"
-    r"complete this short survey|opinions wanted|fill out this survey)",
-    re.I,
-)
-RE_SOCIAL = re.compile(
-    r"match\.com|talkmatch|eharmony|classmates\.com|evite|greeting-cards\.com|"
-    r"greetings@reply\.yahoo\.com|kiss\.com|friend request|yahoo! greeting|e-?card",
-    re.I,
-)
-RE_PROMO = re.compile(
-    r"(?:\bsave \d+%|special offer|free trial|register now|buy now|limited time|"
-    r"early bird|clearance|sweepstakes|win a\b|exclusive offer|order now|"
-    r"earn double points|reduced by \d+%|tuition|seminar.*register|conference.*register|"
-    r"subscribe today|special savings)",
-    re.I,
-)
-RE_NEWSLETTER = re.compile(
-    r"(?:daily news|weekly update|newsletter|morning call|market commentary|"
-    r"monthly briefing|issue #|vol\.|unsubscribe|to be removed from|click here to unsubscribe|"
-    r"news release|press release|industry news|word of the day|daily blessing|"
-    r"enerfaxdaily|gpcm news|rigzone|commissioner\.com|fantasy football|fantasy basketball)",
-    re.I,
-)
-RE_PHISH = re.compile(
-    r"(?:verify your account|confirm your identity|account suspended|update your password|"
-    r"wire transfer.*urgent|nigeria|beneficiary|next of kin|million (?:us )?dollars|"
-    r"unauthorized login|award #[a-z0-9]+.*selected your name)",
-    re.I | re.S,
-)
+SYSTEM_PROMPT = """You are an expert email classification analyst for the Enron Email Corpus.
+Classify each received email into EXACTLY ONE category from this 16-category list (client_or_customer_conversation is disallowed per project policy; instead set client_check=true if the sender appears to be an Enron retail/gas client or customer):
+
+KEEP categories:
+- colleague_conversation: Internal @enron.com person-to-person work discussion.
+- vendor_or_partner_conversation: External person-to-person business email with a vendor, partner, broker, lawyer, or regulator (NOT automated alerts, NOT ads, NOT newsletters).
+- personal_conversation: Personal/family/friends correspondence (NOT newsletters or work emails sent from personal domains).
+- mailing_list_discussion: Human discussion/replies on a mailing list (e.g. yahoogroups, listserv).
+- chain_forward_by_person: Person forwarding an article, joke, or email chain.
+- institution_notice: Official company-wide HR, facilities, executive, or corporate announcement.
+- workflow_notification: Automated system/IT/SAP/Concur expense/access approval/order receipt/account alert (e.g. concureworkplace.com, arsystem, ipayit, datek, register.com; NEVER use for mail delivery bounces).
+- calendar_message: Real meeting invite, schedule update, cancellation, or calendar entry.
+- auto_reply: Automated out-of-office / vacation reply.
+
+BOUNCE:
+- bounce: ANY mail delivery failure, Delivery Status Notification (DSN, including Delay warnings), undeliverable notice, returned mail transcript, or postmaster/mailer-daemon error.
+
+DROP categories:
+- promotion: Commercial sales offer, airline/retail promo, discount, or event advertisement (e.g. Southwest Airlines offers).
+- newsletter: External or list-distributed news digest, daily market report, or bulletin (e.g. PowerMarketers, Enerfax, NYTimes, Rigzone, Carrfut), even if sent via personal ISP domains.
+- phishing_scam: Deceptive credential, banking, or prize-claim scam lure.
+- social_notification: Dating site, social network, or e-card notification.
+- survey_request: Request asking the recipient to fill out a survey or questionnaire.
+- other_junk: Other unsolicited bulk junk/spam.
+
+Rules:
+1. Read From, To, Subject, and Body carefully — never classify from domain or subject alone.
+2. Return ONLY valid JSON with exact keys:
+   {"category": "<one of the 16 categories>", "reason": "<1-2 concise sentences citing email evidence>", "uncertain": true/false, "unsure_note": "<short note if uncertain or borderline, else empty string>", "client_check": true/false}"""
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def is_enron_domain(addr: str) -> bool:
-    if "@" not in addr:
-        return False
-    dom = addr.split("@", 1)[1].lower().strip()
-    return dom == "enron.com" or dom.endswith(".enron.com")
-
-
-def classify_with_context(row: dict[str, str]) -> tuple[str, str, bool, str]:
-    frm = row["from_address"].strip().lower()
-    to = row["to_addresses"].strip().lower()
-    subj = row["subject"].strip()
-    body = row["body"].strip()
-    body_head = body[:2500]
-    body_lower = body_head.lower()
-    subj_lower = subj.lower()
-    folder_group = row["folder_group"]
-    subpath = row["subpath"].lower()
-    client_flag = row["client_review_flag"]
-
-    primary_from = frm.split(";")[0].strip()
-    from_dom = primary_from.partition("@")[2]
-    enron_sender = is_enron_domain(primary_from)
-    combined = f"{subj}\n{body_head}"
-
-    # 1. Bounce
-    if "postmaster@" in primary_from or "mailer-daemon" in primary_from:
-        return ("bounce", f"Automated Delivery Status Notification from {primary_from}.", False, "")
-    if re.search(r"^(?:fw:|fwd:)?\s*(?:returned mail:|undeliverable:|delivery status|failure notice)", subj_lower):
-        if subj_lower.startswith(("fw:", "fwd:")):
-            return (
-                "bounce",
-                f"Forwarded non-delivery / returned-mail transcript ('{subj[:60]}').",
-                True,
-                "Forwarded bounce report: verify bounce vs chain_forward_by_person.",
-            )
-        if not subj_lower.startswith("re:"):
-            return ("bounce", f"Non-delivery report ('{subj[:60]}').", True, "Verify DSN/bounce payload.")
-
-    # 2. Auto-reply (automated OOO)
-    if (
-        subj_lower.startswith(("out of office autoreply", "autoreply", "automatic reply"))
-        or "is out of the office." in subj_lower
-        or ("resposta autom" in body_lower and "automatic reply" in body_lower)
-    ):
-        return ("auto_reply", f"Automated out-of-office / auto-reply message ('{subj[:60]}').", False, "")
-
-    # 3. Social notification
-    if RE_SOCIAL.search(primary_from + "\n" + combined):
-        return ("social_notification", f"Dating, social network, or e-card notification from {primary_from}.", False, "")
-
-    # 4. Calendar message (prioritize before workflow for outlook.team CALENDAR ENTRY items)
-    if "calendar entry:" in body_lower or RE_CALENDAR_SUBJ.search(subj) or (
-        subpath == "calendar" and not RE_MEETING_NON_INVITE.search(subj_lower)
-    ):
-        return (
-            "calendar_message",
-            f"Meeting invitation, calendar entry, or scheduling update ('{subj[:60]}').",
-            False if ("calendar entry:" in body_lower or RE_CALENDAR_SUBJ.search(subj)) else True,
-            "" if ("calendar entry:" in body_lower or RE_CALENDAR_SUBJ.search(subj)) else "Filed in calendar folder; verify calendar_message vs colleague note.",
-        )
-    if (
-        ("please mark your calendar" in body_lower or "there will be a meeting" in body_lower)
-        and not RE_MEETING_NON_INVITE.search(subj_lower)
-    ):
-        return (
-            "calendar_message",
-            f"Meeting announcement/scheduling notice ('{subj[:60]}').",
-            True,
-            "Scheduling email without formal ICS/Notes wrapper; verify calendar_message vs colleague_conversation.",
-        )
-
-    # 5. Survey request (exclude market-survey result reports and results memos)
-    if RE_SURVEY.search(combined) and not any(
-        w in subj_lower for w in ("results", "clarification", "pulse survey memo", "eia survey", "gas storage")
-    ):
-        if "outlook.team" in primary_from or "confirmit@" in primary_from or "fsddatasvc" in primary_from or "expedia" in primary_from or "ic@enron" in primary_from or "adversend" in primary_from or "questionnaire" in subj_lower:
-            return (
-                "survey_request",
-                f"Message asking recipient to complete a survey or questionnaire ('{subj[:60]}').",
-                True,
-                "Verify survey_request vs promotion/workflow_notification.",
-            )
-
-    # 6. Workflow notification (automated IT, access approvals, invoices, outages, reminders)
-    if RE_WORKFLOW_FROM.search(primary_from) or RE_WORKFLOW_BODY.search(combined):
-        if "outlook.team" in primary_from and "survey" in subj_lower:
-            return ("survey_request", "Outlook migration survey/information request.", True, "Verify survey_request.")
-        return (
-            "workflow_notification",
-            f"Automated system/workflow alert or approval notice from {primary_from}.",
-            False if ("arsystem@" in primary_from or "ipayit@" in primary_from or "registrar.isc@" in primary_from) else True,
-            "" if ("arsystem@" in primary_from or "ipayit@" in primary_from or "registrar.isc@" in primary_from) else "Verify automated workflow_notification vs institution_notice.",
-        )
-
-    # 7. Phishing / scam (exclude legitimate industry newsletters like rigzone)
-    if RE_PHISH.search(combined) and not enron_sender and "newsletter@" not in primary_from and "rigzone" not in primary_from:
-        return (
-            "phishing_scam",
-            f"Suspicious external award/credential/scam lure from {primary_from}.",
-            True,
-            "Verify phishing_scam vs promotion/other_junk.",
-        )
-
-    # 8. Newsletter / sports-fantasy digest / market report (check before institution & promo)
-    if not enron_sender and RE_NEWSLETTER.search(combined):
-        if RE_PROMO.search(subj_lower) and not any(w in subj_lower for w in ("news", "daily", "weekly", "report", "gpcm", "enerfax", "rigzone")):
-            return ("promotion", f"Commercial promotional offer from {primary_from}.", False, "")
-        return ("newsletter", f"External newsletter, market bulletin, or digest from {primary_from}.", False, "")
-
-    # 9. Institution notice
-    if RE_INSTITUTION_FROM.search(primary_from) or "dl-ga-all_enron" in to:
-        if "enron in action" in subj_lower:
-            return (
-                "newsletter",
-                "Recurring internal employee bulletin ('Enron in Action').",
-                True,
-                "Borderline internal newsletter vs institution_notice; verify convention.",
-            )
-        if "pay advice" in subj_lower:
-            return (
-                "workflow_notification",
-                "Automated Enron payroll statement availability notification.",
-                True,
-                "Borderline workflow_notification vs institution_notice.",
-            )
-        return (
-            "institution_notice",
-            f"Official organization-wide announcement from {primary_from} ('{subj[:60]}').",
-            False,
-            "",
-        )
-
-    # 10. Mailing list discussion vs list newsletter/promo (exclude ad-spam lists like lists.adversend.com)
-    if (RE_MAILING_LIST_ADDR.search(primary_from) or RE_MAILING_LIST_ADDR.search(to)) and "adversend" not in primary_from:
-        if subj_lower.startswith(("re:", "fw:", "fwd:")) or (
-            ("yahoogroups" in to or "egroups" in to or "listserv" in to)
-            and not RE_NEWSLETTER.search(subj_lower)
-            and not RE_PROMO.search(body_lower)
-        ):
-            return (
-                "mailing_list_discussion",
-                f"Participant message/reply on mailing list ({to or primary_from}).",
-                True,
-                "Verify human mailing_list_discussion vs automated list digest.",
-            )
-        if RE_PROMO.search(combined) and not ("news" in subj_lower or "digest" in subj_lower):
-            return ("promotion", f"Promotional message via list address {primary_from}.", False, "")
-        return ("newsletter", f"List-distributed news digest or bulletin from {primary_from}.", False, "")
-
-    # 11. Promotion
-    if not enron_sender and (RE_PROMO.search(combined) or "clickaction.net" in primary_from):
-        return ("promotion", f"External commercial promotion or event ad from {primary_from}.", False, "")
-
-    # 12. Chain forward by person
-    if re.match(r"^(?:fw|fwd):", subj_lower) or (
-        "---------------------- forwarded by" in body_lower
-        and len(body_lower.split("forwarded by")[0].strip()) < 150
-    ):
-        return (
-            "chain_forward_by_person",
-            f"Person-to-person forwarded message ('{subj[:60]}') from {primary_from}.",
-            False if re.match(r"^(?:fw|fwd):", subj_lower) else True,
-            "" if re.match(r"^(?:fw|fwd):", subj_lower) else "Forwarded body without FW:/Fwd: prefix; verify chain_forward_by_person vs conversation.",
-        )
-
-    # 13. Other junk (only genuinely unsolicited/spam/noise leftovers in junk folders)
-    if folder_group == "junk_received" and not enron_sender and (
-        "adversend" in primary_from or "bcentral" in primary_from or "unsubscribe" in body_lower
-    ):
-        return (
-            "other_junk",
-            f"Unsolicited bulk email in {subpath} from {primary_from}.",
-            True,
-            "Verify other_junk vs promotion/newsletter.",
-        )
-
-    # 14. Personal vs Vendor/Partner vs Colleague
-    if not enron_sender:
-        if from_dom in PERSONAL_DOMAINS or subpath in {"personal", "myfriends", "family"}:
-            return (
-                "personal_conversation",
-                f"Personal correspondence from {primary_from}.",
-                True if client_flag == "needs_client_exclusion_check" else False,
-                "Matched client keyword despite personal domain; verify personal vs business." if client_flag == "needs_client_exclusion_check" else "",
-            )
-        if client_flag == "needs_client_exclusion_check":
-            return (
-                "vendor_or_partner_conversation",
-                f"External business email from {primary_from}; flagged for Conflict B client/customer check.",
-                True,
-                "CONFLICT B CHECK: Matched client/customer cues—verify whether vendor/partner/regulator/counsel (KEEP) or client/customer (EXCLUDE).",
-            )
-        return ("vendor_or_partner_conversation", f"Direct external business communication from {primary_from}.", False, "")
-
-    if subpath in {"personal", "myfriends"}:
-        return (
-            "personal_conversation",
-            f"Internal personal email filed under '{subpath}' from {primary_from}.",
-            True,
-            "Enron sender in personal folder; verify personal_conversation vs colleague_conversation.",
-        )
-
-    return (
-        "colleague_conversation",
-        f"Direct internal Enron colleague communication from {primary_from}.",
-        True if client_flag == "internal_or_mixed_mention_review" else False,
-        "Internal email mentions client/customer terms; verify colleague_conversation (KEEP)." if client_flag == "internal_or_mixed_mention_review" else "",
+def call_ollama_qwen(row: dict[str, str], folder_hint: str = "") -> dict[str, object]:
+    from_excerpt = (row.get("from_address") or "").strip()[:300]
+    raw_to = (row.get("to_addresses") or "").strip()
+    to_count = len([x for x in raw_to.split(";") if x.strip()]) if raw_to else 0
+    to_excerpt = raw_to[:400] + (f" ... [total {to_count} recipients]" if len(raw_to) > 400 else "")
+    subj_excerpt = (row.get("subject") or "").strip()[:300]
+    body_excerpt = (row.get("body") or "").strip()[:2000]
+    user_prompt = (
+        f"Key: {row.get('key', '')}\n"
+        f"Folder hint: {folder_hint}\n"
+        f"From: {from_excerpt}\n"
+        f"To: {to_excerpt}\n"
+        f"Subject: {subj_excerpt}\n"
+        f"Body:\n{body_excerpt}"
     )
-
-
-def pick_diverse_across_mailboxes(items: list[dict[str, str]], limit: int, rng: random.Random) -> list[dict[str, str]]:
-    by_mbox: dict[str, list[dict[str, str]]] = defaultdict(list)
-    for it in items:
-        by_mbox[it["mailbox"]].append(it)
-    mboxes = list(by_mbox.keys())
-    rng.shuffle(mboxes)
-    for m in mboxes:
-        rng.shuffle(by_mbox[m])
-
-    picked: list[dict[str, str]] = []
-    idx = 0
-    while len(picked) < limit:
-        added = False
-        for m in mboxes:
-            if idx < len(by_mbox[m]):
-                picked.append(by_mbox[m][idx])
-                added = True
-                if len(picked) >= limit:
-                    break
-        if not added:
-            break
-        idx += 1
-    return picked
-
-
-def main() -> None:
-    if not CLEANED_CSV.exists():
-        raise FileNotFoundError(f"Missing {CLEANED_CSV}")
-
-    REVIEW_CSV.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    rng = random.Random(SEED)
-
-    with open(CLEANED_CSV, "r", encoding="utf-8", newline="") as f:
-        cleaned_rows = list(csv.DictReader(f))
-
-    pool = [
-        r
-        for r in cleaned_rows
-        if not r["duplicate_body_note"].startswith(("same_from_subject_body_diff_date", "same_subject_body_diff_sender"))
-    ]
-
-    classified_pool: list[tuple[dict[str, str], str, str, bool, str]] = []
-    by_cat: dict[str, list[tuple[dict[str, str], str, str, bool, str]]] = defaultdict(list)
-
-    for r in pool:
-        cat, reason, needs_rev, unsure = classify_with_context(r)
-        entry = (r, cat, reason, needs_rev, unsure)
-        classified_pool.append(entry)
-        by_cat[cat].append(entry)
-
-    quotas = {
-        "bounce": None,
-        "auto_reply": None,
-        "phishing_scam": None,
-        "survey_request": None,
-        "social_notification": None,
-        "mailing_list_discussion": None,
-        "other_junk": None,
-        "calendar_message": 65,
-        "workflow_notification": 65,
-        "personal_conversation": 65,
-        "vendor_or_partner_conversation": 80,
-        "chain_forward_by_person": 60,
-        "institution_notice": 55,
-        "promotion": 55,
-        "newsletter": 60,
-        "colleague_conversation": 165,
+    payload = {
+        "model": OLLAMA_MODEL,
+        "keep_alive": "30m",
+        "stream": False,
+        "think": False,
+        "format": "json",
+        "options": {"temperature": 0.0, "num_predict": 160, "num_ctx": 8192},
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
     }
 
-    selected_entries: list[tuple[dict[str, str], str, str, bool, str]] = []
-    selected_keys: set[str] = set()
+    last_err = ""
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(
+                OLLAMA_URL,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with _NO_PROXY_OPENER.open(req, timeout=120) as resp:
+                outer = json.loads(resp.read().decode("utf-8"))
+            raw_content = (outer.get("message") or {}).get("content", "").strip()
+            parsed = json.loads(raw_content)
 
-    for cat, cap in quotas.items():
-        entries = by_cat.get(cat, [])
-        if cap is None or len(entries) <= cap:
-            chosen = list(entries)
-        else:
-            if cat == "vendor_or_partner_conversation":
-                non_client = [e for e in entries if e[0]["client_review_flag"] != "needs_client_exclusion_check"]
-                client_check = [e for e in entries if e[0]["client_review_flag"] == "needs_client_exclusion_check"]
-                chosen_rows = pick_diverse_across_mailboxes([e[0] for e in non_client], cap - 15, rng)
-                chosen_rows += pick_diverse_across_mailboxes([e[0] for e in client_check], 15, rng)
-                row_map = {e[0]["key"]: e for e in entries}
-                chosen = [row_map[r["key"]] for r in chosen_rows]
-            else:
-                chosen_rows = pick_diverse_across_mailboxes([e[0] for e in entries], cap, rng)
-                row_map = {e[0]["key"]: e for e in entries}
-                chosen = [row_map[r["key"]] for r in chosen_rows]
+            cat = str(parsed.get("category", "")).strip()
+            if cat == "client_or_customer_conversation":
+                cat = "vendor_or_partner_conversation"
+                parsed["client_check"] = True
+            if cat not in ALLOWED_SET:
+                raise ValueError(f"Invalid category returned by model: {cat!r}")
 
-        for e in chosen:
-            if e[0]["key"] not in selected_keys:
-                selected_keys.add(e[0]["key"])
-                selected_entries.append(e)
+            reason = " ".join(str(parsed.get("reason", "")).split())
+            if not reason:
+                reason = f"Classified as {cat} by {OLLAMA_MODEL} from email context."
+            uncertain = bool(parsed.get("uncertain", False))
+            unsure_note = " ".join(str(parsed.get("unsure_note", "")).split())
+            client_check = bool(parsed.get("client_check", False))
+            if uncertain and not unsure_note:
+                unsure_note = "Model flagged borderline context for human review."
+            if client_check and "CONFLICT B" not in unsure_note:
+                unsure_note = (
+                    "CONFLICT B CHECK: Model flagged possible client/customer context; verify vendor/partner/regulator vs client."
+                )
 
-    selected_entries.sort(key=lambda e: (e[1], e[0]["key"]))
-
-    review_rows: list[dict[str, object]] = []
-    for r, cat, reason, needs_rev, unsure in selected_entries:
-        if r["client_review_flag"] == "needs_client_exclusion_check":
-            v_status = "needs_client_exclusion_check"
-        elif needs_rev:
-            v_status = "needs_human_review_uncertain"
-        else:
-            v_status = "pending_human_review"
-
-        review_rows.append(
-            {
-                "key": r["key"],
-                "subject": r["subject"],
-                "body": r["body"],
-                "from_address": r["from_address"],
-                "to_addresses": r["to_addresses"],
-                "suggested_category": cat,
-                "classification_reason": reason,
-                "human_verified_category": "",
-                "verification_status": v_status,
-                "unsure_note": unsure,
+            return {
+                "key": row["key"],
+                "category": cat,
+                "reason": reason,
+                "uncertain": uncertain,
+                "unsure_note": unsure_note,
+                "client_check": client_check,
+                "model": OLLAMA_MODEL,
             }
+        except Exception as exc:
+            last_err = str(exc)
+            time.sleep(0.5)
+
+    raise RuntimeError(f"Ollama classification failed for {row.get('key')}: {last_err}")
+
+
+def load_cache() -> dict[str, dict[str, object]]:
+    cache: dict[str, dict[str, object]] = {}
+    if CACHE_JSONL.exists():
+        with open(CACHE_JSONL, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                cache[obj["key"]] = obj
+    return cache
+
+
+def append_cache(entry: dict[str, object]) -> None:
+    CACHE_JSONL.parent.mkdir(parents=True, exist_ok=True)
+    with open(CACHE_JSONL, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def reclassify_existing(limit: int | None, reset_verified: bool) -> None:
+    archive_dir = review_core.archive_pass1_before_recheck()
+    print(f"Pass 1 archive preserved at: {archive_dir}")
+
+    fieldnames, rows = review_core.load_review_rows()
+    cleaned_hints: dict[str, dict[str, str]] = {}
+    if CLEANED_CSV.exists():
+        with open(CLEANED_CSV, "r", encoding="utf-8", newline="") as f:
+            cleaned_hints = {r["key"]: r for r in csv.DictReader(f)}
+
+    cache = load_cache()
+    target_rows = rows[:limit] if limit is not None else rows
+    total = len(target_rows)
+    start_t = time.monotonic()
+    new_calls = 0
+
+    for idx, r in enumerate(target_rows, 1):
+        key = r["key"]
+        if key not in cache:
+            c_meta = cleaned_hints.get(key, {})
+            hint = f"{c_meta.get('folder_group', '')}/{c_meta.get('subpath', '')}".strip("/")
+            res = call_ollama_qwen(r, folder_hint=hint)
+            append_cache(res)
+            cache[key] = res
+            new_calls += 1
+
+        if idx % 20 == 0 or idx == total:
+            elapsed = time.monotonic() - start_t
+            rate = new_calls / elapsed if (elapsed > 0 and new_calls > 0) else 0.0
+            rem_calls = sum(1 for x in target_rows[idx:] if x["key"] not in cache)
+            eta_min = (rem_calls / rate / 60) if rate > 0 else 0.0
+            print(f"[{idx}/{total}] cached={len(cache)} new={new_calls} elapsed={elapsed:.1f}s eta={eta_min:.1f}m")
+
+    if limit is not None and limit < len(rows):
+        print(f"Dry-run limit={limit} finished without overwriting full review CSV.")
+        for r in target_rows:
+            c = cache[r["key"]]
+            print(f"  {r['key']} | old={r['suggested_category']} -> qwen={c['category']} | {c['reason'][:80]}")
+        return
+
+    # Apply Qwen predictions to all 727 rows and reset verification for genuine Pass 2 review
+    for r in rows:
+        c = cache[r["key"]]
+        c_meta = cleaned_hints.get(r["key"], {})
+        flag_client = bool(c["client_check"]) or c_meta.get("client_review_flag") == "needs_client_exclusion_check"
+
+        r["suggested_category"] = str(c["category"])
+        r["classification_reason"] = str(c["reason"])
+        unsure = str(c["unsure_note"]).strip()
+        if flag_client and "CONFLICT B" not in unsure:
+            unsure = "CONFLICT B CHECK: Verify whether external sender is vendor/partner/regulator/counsel (KEEP) or client/customer (EXCLUDE)."
+        r["unsure_note"] = unsure
+
+        if reset_verified:
+            r["human_verified_category"] = ""
+            if flag_client:
+                r["verification_status"] = "needs_client_exclusion_check"
+            elif bool(c["uncertain"]) or unsure:
+                r["verification_status"] = "needs_human_review_uncertain"
+            else:
+                r["verification_status"] = "recheck_required"
+
+    review_core.atomic_save_review_rows(fieldnames, rows)
+    if reset_verified:
+        review_core.append_audit_event(
+            key="__PASS2_RESET__",
+            suggested_category="",
+            prev_cat="pass1_archived",
+            prev_status="pass1_complete",
+            new_cat="",
+            new_status="recheck_required",
+            unsure_note=f"Reset {len(rows)} rows with {OLLAMA_MODEL} suggestions for genuine Pass 2 verification.",
+            action="pass2_reset_for_qwen_recheck",
+            reviewer_tool=f"stage3_assist ({OLLAMA_MODEL})",
         )
 
-    review_fields = [
-        "key",
-        "subject",
-        "body",
-        "from_address",
-        "to_addresses",
-        "suggested_category",
-        "classification_reason",
-        "human_verified_category",
-        "verification_status",
-        "unsure_note",
-    ]
-    with open(REVIEW_CSV, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=review_fields)
-        w.writeheader()
-        w.writerows(review_rows)
+    write_reports(rows, cleaned_hints, elapsed_total=time.monotonic() - start_t)
 
-    pool_counts = Counter(e[1] for e in classified_pool)
+
+def write_reports(
+    review_rows: list[dict[str, str]],
+    cleaned_hints: dict[str, dict[str, str]],
+    elapsed_total: float,
+) -> None:
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
     sel_counts = Counter(r["suggested_category"] for r in review_rows)
     status_counts = Counter(r["verification_status"] for r in review_rows)
-    unique_mailboxes = len({e[0]["mailbox"] for e in selected_entries})
 
-    all_17 = [
-        "client_or_customer_conversation",
-        "colleague_conversation",
-        "vendor_or_partner_conversation",
-        "personal_conversation",
-        "mailing_list_discussion",
-        "chain_forward_by_person",
-        "institution_notice",
-        "workflow_notification",
-        "calendar_message",
-        "auto_reply",
-        "bounce",
-        "promotion",
-        "newsletter",
-        "phishing_scam",
-        "social_notification",
-        "survey_request",
-        "other_junk",
-    ]
+    all_17 = ["client_or_customer_conversation"] + review_core.APPROVED_CATEGORIES
     cand_summary = [
         {
             "category": c,
-            "deduped_eligible_pool_count": pool_counts[c],
+            "deduped_eligible_pool_count": len(cleaned_hints) if cleaned_hints else "",
             "selected_for_human_review": sel_counts[c],
         }
         for c in all_17
@@ -512,32 +278,47 @@ def main() -> None:
         w.writeheader()
         w.writerows(cand_summary)
 
-    summary_md = f"""# Stage 3 Summary: Candidate Selection & Classification Assistance
+    summary_md = f"""# Stage 3 Summary (Pass 2): Ollama `{OLLAMA_MODEL}` Classification Assistance
 
-- Source cleaned pool: `{len(cleaned_rows)}` rows (`{len(pool)}` after excluding secondary mass-blast timestamp copies from sampling).
-- Review file generated: `review/email_classification_review.csv` (**{len(review_rows)}** emails across **{unique_mailboxes}** employee mailboxes).
-- `human_verified_category` left **100% blank** pending manual human verification.
-- Verification status breakdown:
-  - `pending_human_review`: {status_counts['pending_human_review']}
-  - `needs_human_review_uncertain`: {status_counts['needs_human_review_uncertain']}
-  - `needs_client_exclusion_check`: {status_counts['needs_client_exclusion_check']}
+- **Model**: `{OLLAMA_MODEL}` via local Ollama (`{OLLAMA_URL}`, `think=False`, `format="json"`, `temperature=0.0`).
+- **Review file**: `review/email_classification_review.csv` (**{len(review_rows)}** rows).
+- **Human verification status**: `human_verified_category` reset to **0 / {len(review_rows)}** pending genuine Pass 2 manual review.
+- **Elapsed inference runtime**: `{elapsed_total:.1f}s` (cached at `work/stage3/qwen35_4b_cache.jsonl`).
+- **Verification queue breakdown**:
+  - `recheck_required`: {status_counts.get('recheck_required', 0)}
+  - `needs_human_review_uncertain`: {status_counts.get('needs_human_review_uncertain', 0)}
+  - `needs_client_exclusion_check`: {status_counts.get('needs_client_exclusion_check', 0)}
 
-## Selected Review Distribution by Suggested Category
-| Category | Eligible Pool (No Mass-Blast Copies) | Selected for Review |
-| :--- | ---: | ---: |
-""" + "\n".join(
-        f"| `{row['category']}` | {row['deduped_eligible_pool_count']} | {row['selected_for_human_review']} |"
-        for row in cand_summary
-    )
+## Suggested Category Distribution (`{OLLAMA_MODEL}`)
+| Category | Suggested Count |
+| :--- | ---: |
+""" + "\n".join(f"| `{c}` | {sel_counts[c]} |" for c in all_17)
     (REPORT_DIR / "stage3_summary.md").write_text(summary_md, encoding="utf-8")
 
-    print("=== STAGE 3 ASSISTANCE COMPLETE ===")
-    print(f"Pool (excl secondary mass-blast copies): {len(pool)} / {len(cleaned_rows)}")
-    print(f"Selected for review: {len(review_rows)} across {unique_mailboxes} mailboxes")
+    print("\n=== STAGE 3 (OLLAMA qwen3.5:4b) COMPLETE ===")
     print("Verification statuses:", dict(status_counts))
-    print("Suggested category breakdown in review CSV:")
-    for row in cand_summary:
-        print(f"  {row['category']:34s} pool={row['deduped_eligible_pool_count']:4d}  selected={row['selected_for_human_review']:4d}")
+    for c in all_17:
+        print(f"  {c:34s} {sel_counts[c]:4d}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Stage 3 Ollama qwen3.5:4b email classification assistant")
+    parser.add_argument(
+        "--mode",
+        choices=["reclassify-existing"],
+        default="reclassify-existing",
+        help="Reclassify existing 727 review rows with Ollama qwen3.5:4b",
+    )
+    parser.add_argument("--limit", type=int, default=None, help="Dry-run limit on number of rows")
+    parser.add_argument(
+        "--reset-verified",
+        action="store_true",
+        help="Archive Pass 1 and reset human_verified_category for genuine Pass 2 manual verification",
+    )
+    args = parser.parse_args()
+
+    if args.mode == "reclassify-existing":
+        reclassify_existing(limit=args.limit, reset_verified=args.reset_verified)
 
 
 if __name__ == "__main__":

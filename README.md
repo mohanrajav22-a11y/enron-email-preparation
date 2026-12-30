@@ -4,7 +4,7 @@ Curated, parsed, cleaned, and **individually human-verified** 722-email classifi
 
 ## Deliverable Links
 - **GitHub Repository**: https://github.com/mohanrajav22-a11y/enron-email-preparation
-- **Public Kaggle Notebook**: https://www.kaggle.com/code/mohanrajav/enron-email-preparation
+- **Public Kaggle Notebook**: https://www.kaggle.com/code/mohanrajav/enron-email
 
 ## Repository Structure
 

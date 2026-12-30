@@ -5,7 +5,8 @@
 - **Project Completion Date**: `2026-12-29`
 - **Guide Version**: `2026-11-10`
 - **GitHub Repository**: https://github.com/mohanrajav22-a11y/enron-email-preparation
-- **Public Kaggle Notebook**: https://www.kaggle.com/code/mohanrajav/enron-email-preparation
+- **Public Kaggle Notebook**: https://www.kaggle.com/code/mohanrajav/enron-email
+- **Kaggle Verification Dataset**: https://www.kaggle.com/datasets/mohanrajav/enron-verification-file
 
 ---
 
